@@ -11,32 +11,29 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "users", uniqueConstraints = {
-        @UniqueConstraint(columnNames = "username"),
-        @UniqueConstraint(columnNames = "phone")
-})
+@Table(name = "users", uniqueConstraints = {@UniqueConstraint(columnNames = "username")})
 public class User {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private String name;
-    private Integer age;
-    private String gender;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
 
     @NotBlank
     @Email
+    @Column(unique = true)
     private String username;
-    @NotBlank
-    private String phone;
 
     @NotBlank
     private String password;
-    @NotBlank
-    private String role; // Passenger, Agent
 
-    // Agent-specific fields
-    private String licenseId;
-    private String agencyName;
-    private String idProof;
+    @NotBlank
+    @Column(unique = true)
+    private String phone;
+
+    @NotBlank
+    @Column(unique = true)
+    private String role;
+
+    private int consecutive_fail_attempt;
+    private String name;
+    private String account_status;
 }

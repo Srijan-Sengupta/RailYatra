@@ -1,8 +1,6 @@
 package com.railway.controller;
 
-import com.railway.model.PrivilegedUser;
 import com.railway.model.User;
-import com.railway.repository.PrivilegedUserRepository;
 import com.railway.repository.UserRepository;
 import com.railway.security.JWTUtil;
 import com.railway.service.ROLE;
@@ -21,7 +19,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AuthController {
     private final UserRepository userRepository;
-    private final PrivilegedUserRepository privilegedUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final JWTUtil jwtUtil;
 
@@ -45,12 +42,12 @@ public class AuthController {
         }
         return "Invalid username or password";
     }
-    @PostMapping("/privileged/login")
+   /* @PostMapping("/privileged/login")
     public String privilegedLogin(@RequestBody PrivilegedUser privilegedUser){
         Optional<PrivilegedUser> optionalUser = privilegedUserRepository.findByUsername(privilegedUser.getUsername());
         if(optionalUser.isPresent() && passwordEncoder.matches(privilegedUser.getPassword(), optionalUser.get().getPassword()) && (ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.RAILWAY_STAFF) || ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.ADMIN) || ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.TICKET_CHECKING_STAFF))) {
             return jwtUtil.generateToken(privilegedUser.getUsername(), ROLE.valueOf(optionalUser.get().getRole()));
         }
         return "Invalid username or password";
-    }
+    }*/
 }

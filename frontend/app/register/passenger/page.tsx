@@ -22,12 +22,61 @@ export default function PassengerRegisterPage() {
     password: "",
     confirmPassword: "",
   })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // API: POST /api/auth/register/passenger
-    console.log("Registering passenger:", formData)
-    router.push("/dashboard")
+
+    if (formData.password !== formData.confirmPassword) {
+      setError("Passwords do not match")
+      return
+    }
+
+    setLoading(true)
+    setError("")
+
+    try {
+      const response = await fetch("http://localhost:8080/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          username: formData.email, // backend uses username but it's email
+          phone: formData.phone,
+          password: formData.password,
+          role: "PASSENGER",
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || "Registration failed")
+      }
+
+      // Store user data
+      const user = {
+        ...data.user,
+        email: formData.email,
+        role: "passenger",
+        name: formData.name,
+      }
+
+      if (data.token) {
+        localStorage.setItem("authToken", data.token)
+      }
+      localStorage.setItem("user", JSON.stringify(user))
+
+      router.push("/dashboard")
+    } catch (error: any) {
+      setError(error.message || "Failed to register. Please try again.")
+      console.error("Registration error:", error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -49,6 +98,10 @@ export default function PassengerRegisterPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">{error}</div>
+            )}
+
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="name">Full Name *</Label>
@@ -152,8 +205,12 @@ export default function PassengerRegisterPage() {
               </Label>
             </div>
 
-            <Button type="submit" className="w-full bg-[#de6a40] hover:bg-[#85443e] text-white font-semibold">
-              Create Account
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-[#de6a40] hover:bg-[#85443e] text-white font-semibold disabled:opacity-50"
+            >
+              {loading ? "Creating Account..." : "Create Account"}
             </Button>
 
             <p className="text-center text-sm text-gray-600">

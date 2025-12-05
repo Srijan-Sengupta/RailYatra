@@ -1,11 +1,4 @@
-// Default credentials for testing
-export const DEFAULT_CREDENTIALS = {
-  passenger: { email: "passenger@railyatra.com", password: "passenger123" },
-  agent: { email: "agent@railyatra.com", password: "agent123" },
-  railway_staff: { email: "staff@railyatra.com", password: "staff123" },
-  ticket_checking_staff: { email: "tte@railyatra.com", password: "tte123" },
-  admin: { email: "admin@railyatra.com", password: "admin123" },
-}
+// lib/auth.ts
 
 export const setAuthToken = (token: string) => {
   localStorage.setItem("authToken", token)
@@ -39,4 +32,102 @@ export const logout = () => {
 
 export const isAuthenticated = () => {
   return !!getAuthToken()
+}
+
+const API_BASE_URL = "http://localhost:8080/api"
+
+export interface LoginRequest {
+  username: string // email is used as username
+  password: string
+}
+
+export interface RegisterRequest {
+  name: string
+  username: string // email is used as username
+  phone: string
+  password: string
+  role: string
+}
+
+export interface AuthResponse {
+  token?: string
+  user?: any
+  message?: string
+}
+
+export const login = async (email: string, password: string): Promise<AuthResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        username: email, // backend uses username but it's actually email
+        password,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || "Login failed")
+    }
+
+    // Store token and user data
+    if (data.token) {
+      setAuthToken(data.token)
+    }
+    if (data.user) {
+      setUser(data.user)
+    }
+
+    return data
+  } catch (error) {
+    console.error("Login error:", error)
+    throw error
+  }
+}
+
+export const register = async (
+  name: string,
+  email: string,
+  phone: string,
+  password: string,
+  role: string,
+): Promise<AuthResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/register`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name,
+        username: email, // backend uses username but it's actually email
+        phone,
+        password,
+        role: role.toUpperCase(), // backend expects uppercase role
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || "Registration failed")
+    }
+
+    // Store token and user data
+    if (data.token) {
+      setAuthToken(data.token)
+    }
+    if (data.user) {
+      setUser(data.user)
+    }
+
+    return data
+  } catch (error) {
+    console.error("Registration error:", error)
+    throw error
+  }
 }

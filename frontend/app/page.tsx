@@ -11,75 +11,16 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Train, Users, Shield, Info, Clock, Sparkles, Globe, Headphones, Zap, Award, ArrowRight } from "lucide-react"
-import { DEFAULT_CREDENTIALS, setUser } from "@/lib/auth"
+import { Train, Users, Shield, Clock, Sparkles, Globe, Headphones, Zap, Award, ArrowRight } from "lucide-react"
 
 export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login")
-  const [showCredentials, setShowCredentials] = useState(false)
 
   return (
     <div
       className="min-h-screen"
       style={{ background: "linear-gradient(135deg, #edcda2 0%, white 50%, rgba(178, 169, 146, 0.3) 100%)" }}
     >
-      <button
-        onClick={() => setShowCredentials(!showCredentials)}
-        style={{
-          background: "linear-gradient(to right, #de6a40, #85443e)",
-        }}
-        className="fixed top-4 right-4 z-50 px-3 py-2 text-white rounded-xl transition-all shadow-lg hover:scale-105 flex items-center gap-1.5 group border border-white/20"
-        title="Show default credentials"
-      >
-        <Info className="w-4 h-4" />
-        <span className="text-xs font-bold">Test Login</span>
-      </button>
-
-      {showCredentials && (
-        <div
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-          onClick={() => setShowCredentials(false)}
-        >
-          <Card
-            className="w-full max-w-md bg-white border-2 border-[#de6a40] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-[#0f1620]">Default Login Credentials</h3>
-                <button
-                  onClick={() => setShowCredentials(false)}
-                  className="text-[#778481] hover:text-[#0f1620] text-2xl"
-                >
-                  ×
-                </button>
-              </div>
-              <div className="space-y-3 text-sm">
-                {Object.entries(DEFAULT_CREDENTIALS).map(([role, creds]) => (
-                  <div
-                    key={role}
-                    style={{
-                      background: "linear-gradient(to right, rgba(237, 205, 162, 0.3), rgba(178, 169, 146, 0.3))",
-                    }}
-                    className="p-4 rounded-lg border border-[#de6a40]/30"
-                  >
-                    <div className="font-semibold text-[#de6a40] mb-2 capitalize">{role.replace(/_/g, " ")}</div>
-                    <div className="text-xs space-y-1 text-[#0f1620]">
-                      <div>
-                        <span className="font-medium">Email:</span> {creds.email}
-                      </div>
-                      <div>
-                        <span className="font-medium">Password:</span> {creds.password}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Card>
-        </div>
-      )}
-
       <section className="relative min-h-screen flex items-center justify-center py-8 px-4 overflow-hidden">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-20 left-10 w-96 h-96 bg-[#de6a40]/20 rounded-full blur-3xl animate-float" />
@@ -346,26 +287,62 @@ function LoginForm() {
   const [role, setRole] = useState<string>("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!role) {
       alert("Please select your role")
       return
     }
 
-    const user = {
-      email,
-      role,
-      name: email.split("@")[0],
-    }
-    setUser(user)
+    setLoading(true)
+    setError("")
 
-    router.push("/dashboard")
+    try {
+      const response = await fetch("http://localhost:8080/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: email,
+          password,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed")
+      }
+
+      const user = {
+        ...data.user,
+        email,
+        role,
+        name: data.user?.name || email.split("@")[0],
+      }
+
+      if (data.token) {
+        localStorage.setItem("authToken", data.token)
+      }
+      localStorage.setItem("user", JSON.stringify(user))
+
+      router.push("/dashboard")
+    } catch (error: any) {
+      setError(error.message || "Failed to login. Please check your credentials.")
+      console.error("Login error:", error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
     <form onSubmit={handleLogin} className="space-y-3">
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">{error}</div>}
+
       <div>
         <Label htmlFor="role" className="text-[#0f1620] font-medium text-sm">
           Select Role
@@ -438,10 +415,11 @@ function LoginForm() {
 
       <Button
         type="submit"
+        disabled={loading}
         style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
-        className="w-full hover:opacity-90 text-white font-semibold shadow-md h-10 mt-4"
+        className="w-full hover:opacity-90 text-white font-semibold shadow-md h-10 mt-4 disabled:opacity-50"
       >
-        Sign In
+        {loading ? "Signing In..." : "Sign In"}
       </Button>
 
       <p className="text-xs text-center text-[#778481] mt-3">By continuing, you agree to our Terms & Privacy Policy</p>
