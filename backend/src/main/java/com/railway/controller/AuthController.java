@@ -2,22 +2,12 @@ package com.railway.controller;
 
 import com.railway.dto.LoginRequest;
 import com.railway.dto.PassengerRegisterRequest;
-import com.railway.model.User;
-import com.railway.model.acl.Passengers;
-import com.railway.repository.PassengerRepository;
-import com.railway.repository.UserRepository;
-import com.railway.security.JWTUtil;
 import com.railway.service.AuthService;
 import com.railway.service.ROLE;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Arrays;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -33,8 +23,10 @@ public class AuthController {
     }
     @PostMapping("/login")
     public ResponseEntity<String> login(@RequestBody LoginRequest request){
-        if(request.getRole().equals(ROLE.PASSENGER.toString()))
-            return authService.loginPassenger(request);
+        if(request.getRole().equals(ROLE.PASSENGER.toString())
+                || request.getRole().equals(ROLE.ADMIN.toString())
+        )
+            return authService.loginUser(request);
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
    /* @PostMapping("/privileged/login")
