@@ -37,8 +37,9 @@ export default function PassengerRegisterPage() {
     setError("")
 
     try {
-      const response = await fetch("http://localhost:8080/api/auth/register", {
+      const response = await fetch("http://127.0.0.1:8080/api/auth/register", {
         method: "POST",
+          credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -48,6 +49,8 @@ export default function PassengerRegisterPage() {
           phone: formData.phone,
           password: formData.password,
           role: "PASSENGER",
+            age: formData.age,
+            gender: formData.gender,
         }),
       })
 

@@ -1,0 +1,67 @@
+package com.railway.service;
+
+import com.railway.dto.LoginRequest;
+import com.railway.dto.PassengerRegisterRequest;
+import com.railway.model.User;
+import com.railway.model.acl.Passengers;
+import com.railway.repository.PassengerRepository;
+import com.railway.repository.UserRepository;
+import com.railway.security.JWTUtil;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+    @Autowired
+    private  UserRepository userRepository;
+    @Autowired
+    private  PassengerRepository passengerRepository;
+    @Autowired
+    private  PasswordEncoder passwordEncoder;
+    @Autowired
+    private  JWTUtil jwtUtil;
+
+
+    public ResponseEntity<String> registerPassenger(PassengerRegisterRequest registerRequest){
+        registerRequest.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
+        if(userRepository.findByUsername(registerRequest.getUsername()).isPresent()){
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("{ \"message\":\"User already exists\"}");
+        }
+        if(registerRequest.getRole().equals(ROLE.PASSENGER.toString())){
+            User newUser = registerRequest.getUser();
+            userRepository.save(newUser);
+            Passengers passengers = registerRequest.getPassengers();
+            passengers.setUser(newUser);
+            passengerRepository.save(passengers);
+            return ResponseEntity.ok("{ \"message\":\"User registered successfully\"}");
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("{ \"message\":\"Illegal Role\"}");
+    }
+
+    public ResponseEntity<String> loginPassenger(LoginRequest req){
+        Optional<User> optionalUser = userRepository.findByUsername(req.getUsername());
+        if(optionalUser.isPresent()
+                && passwordEncoder.matches(req.getPassword(), optionalUser.get().getPassword())
+                && (ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.PASSENGER)
+                || ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.AGENT))) {
+            return ResponseEntity.ok(
+                    "{ \"token\": \""
+                            + jwtUtil.generateToken(req.getUsername(), ROLE.valueOf(optionalUser.get().getRole()))
+                            + "\", \"message\": \"Login successfully\"}");
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("{\"message\": \"Invalid username or password\"}");
+    }
+
+
+}
