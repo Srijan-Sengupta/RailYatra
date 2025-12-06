@@ -81,11 +81,12 @@ export const authAPI = {
 
     const data = await response.json()
 
-    if (!response.ok) {
-      throw new Error(data.message || "Registration failed")
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data,
     }
-
-    return data
   },
 
   registerAgent: async (agentData: {
@@ -117,11 +118,12 @@ export const authAPI = {
 
     const data = await response.json()
 
-    if (!response.ok) {
-      throw new Error(data.message || "Registration failed")
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data,
     }
-
-    return data
   },
 }
 

@@ -39,26 +39,30 @@ export default function PassengerRegisterPage() {
     setLoading(true)
     setError("")
 
-    try {
-      const data = await authAPI.registerPassenger({
-        name: formData.name,
-        email: formData.email,
-        age: Number.parseInt(formData.age),
-        gender: formData.gender,
-        phone: formData.phone,
-        password: formData.password,
-      })
+    const result = await authAPI.registerPassenger({
+      name: formData.name,
+      email: formData.email,
+      age: Number.parseInt(formData.age),
+      gender: formData.gender,
+      phone: formData.phone,
+      password: formData.password,
+    })
 
+    setLoading(false)
+
+    if (result.success) {
       toast({
         title: "Registration Successful",
-        description: data.message || "Registration successful! Please login to continue.",
+        description: result.message || "Registration successful! Please login to continue.",
       })
       router.push("/")
-    } catch (error: any) {
-      setError(error.message || "Failed to register. Please try again.")
-      console.error("Registration error:", error)
-    } finally {
-      setLoading(false)
+    } else {
+      setError(result.message || "Failed to register. Please try again.")
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: result.message || "Failed to register. Please try again.",
+      })
     }
   }
 
