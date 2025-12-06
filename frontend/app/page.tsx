@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Train, Users, Shield, Clock, Sparkles, Globe, Headphones, Zap, Award, ArrowRight } from "lucide-react"
+import { authAPI } from "@/lib/api"
 
 export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login")
@@ -301,22 +302,7 @@ function LoginForm() {
     setError("")
 
     try {
-      const response = await fetch("http://localhost:8080/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: email,
-          password,
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed")
-      }
+      const data = await authAPI.login(email, password, role)
 
       const user = {
         ...data.user,

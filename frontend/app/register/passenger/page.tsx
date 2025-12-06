@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ArrowLeft, Train } from "lucide-react"
+import { authAPI } from "@/lib/api"
 
 export default function PassengerRegisterPage() {
   const router = useRouter()
@@ -37,40 +38,17 @@ export default function PassengerRegisterPage() {
     setError("")
 
     try {
-      const response = await fetch("http://localhost:8080/api/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          username: formData.email, // backend uses username but it's email
-          phone: formData.phone,
-          password: formData.password,
-          role: "PASSENGER",
-        }),
+      const data = await authAPI.registerPassenger({
+        name: formData.name,
+        email: formData.email,
+        age: Number.parseInt(formData.age),
+        gender: formData.gender,
+        phone: formData.phone,
+        password: formData.password,
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Registration failed")
-      }
-
-      // Store user data
-      const user = {
-        ...data.user,
-        email: formData.email,
-        role: "passenger",
-        name: formData.name,
-      }
-
-      if (data.token) {
-        localStorage.setItem("authToken", data.token)
-      }
-      localStorage.setItem("user", JSON.stringify(user))
-
-      router.push("/dashboard")
+      alert(data.message || "Registration successful! Please login to continue.")
+      router.push("/")
     } catch (error: any) {
       setError(error.message || "Failed to register. Please try again.")
       console.error("Registration error:", error)

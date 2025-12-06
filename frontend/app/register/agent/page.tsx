@@ -10,12 +10,14 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ArrowLeft, Train, Upload } from "lucide-react"
+import { authAPI } from "@/lib/api"
 
 export default function AgentRegisterPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
     licenseId: "",
     agencyName: "",
+    partnerId: "", // Added partner ID field
     email: "",
     phone: "",
     password: "",
@@ -37,41 +39,18 @@ export default function AgentRegisterPage() {
     setError("")
 
     try {
-      const response = await fetch("http://localhost:8080/api/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.agencyName,
-          username: formData.email, // backend uses username but it's email
-          phone: formData.phone,
-          password: formData.password,
-          role: "AGENT",
-        }),
+      const data = await authAPI.registerAgent({
+        licenseId: formData.licenseId,
+        agencyName: formData.agencyName,
+        partnerId: formData.partnerId,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+        idProof: idProof?.name || "",
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || "Registration failed")
-      }
-
-      // Store user data
-      const user = {
-        ...data.user,
-        email: formData.email,
-        role: "agent",
-        name: formData.agencyName,
-        licenseId: formData.licenseId,
-      }
-
-      if (data.token) {
-        localStorage.setItem("authToken", data.token)
-      }
-      localStorage.setItem("user", JSON.stringify(user))
-
-      router.push("/dashboard")
+      alert(data.message || "Registration successful! Please login to continue.")
+      router.push("/")
     } catch (error: any) {
       setError(error.message || "Failed to register. Please try again.")
       console.error("Registration error:", error)
@@ -123,6 +102,18 @@ export default function AgentRegisterPage() {
                 value={formData.agencyName}
                 onChange={(e) => setFormData({ ...formData, agencyName: e.target.value })}
                 className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="partnerId">Partner ID *</Label>
+              <Input
+                id="partnerId"
+                required
+                value={formData.partnerId}
+                onChange={(e) => setFormData({ ...formData, partnerId: e.target.value })}
+                className="mt-1"
+                placeholder="Enter your partner ID"
               />
             </div>
 
