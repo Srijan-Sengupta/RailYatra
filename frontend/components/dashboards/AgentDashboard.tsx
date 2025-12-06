@@ -23,6 +23,7 @@ import {
   Calendar,
 } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AgentDashboard() {
   const [activeSection, setActiveSection] = useState("overview")
@@ -30,6 +31,7 @@ export default function AgentDashboard() {
   const [selectedTrain, setSelectedTrain] = useState<any>(null)
   const [numPassengers, setNumPassengers] = useState(1)
   const [passengers, setPassengers] = useState<any[]>([])
+  const { toast } = useToast()
 
   useEffect(() => {
     let timeout: NodeJS.Timeout
@@ -38,8 +40,14 @@ export default function AgentDashboard() {
       clearTimeout(timeout)
       timeout = setTimeout(
         () => {
-          alert("Session expired due to inactivity. You will be logged out.")
-          window.location.href = "/"
+          toast({
+            title: "Session Expired",
+            description: "Session expired due to inactivity. You will be logged out.",
+            variant: "destructive",
+          })
+          setTimeout(() => {
+            window.location.href = "/"
+          }, 2000)
         },
         30 * 60 * 1000,
       )
@@ -290,7 +298,11 @@ export default function AgentDashboard() {
                       if (selectedTrain.selectedClass.available >= numPassengers) {
                         setPassengers(Array(numPassengers).fill({}))
                       } else {
-                        alert("Not enough seats available!")
+                        toast({
+                          title: "Insufficient Seats",
+                          description: "Not enough seats available!",
+                          variant: "destructive",
+                        })
                       }
                     }}
                   >
@@ -433,7 +445,10 @@ export default function AgentDashboard() {
                     className="flex-1 text-white rounded-lg shadow-md hover:scale-105 font-semibold"
                     style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                     onClick={() => {
-                      alert("Proceeding to payment gateway...")
+                      toast({
+                        title: "Payment",
+                        description: "Proceeding to payment gateway...",
+                      })
                     }}
                   >
                     <CreditCard className="w-4 h-4 mr-2" />
@@ -462,7 +477,10 @@ export default function AgentDashboard() {
                 className="h-12 px-8 text-white shadow-md hover:scale-105 font-semibold rounded-lg"
                 style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                 onClick={() => {
-                  alert("Fetching PNR status...")
+                  toast({
+                    title: "Fetching PNR",
+                    description: "Fetching PNR status...",
+                  })
                 }}
               >
                 <Search className="w-4 h-4 mr-2" />
@@ -533,7 +551,10 @@ export default function AgentDashboard() {
                   className="h-12 px-8 text-white shadow-md hover:scale-105 font-semibold rounded-lg"
                   style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                   onClick={() => {
-                    alert("Fetching ticket details for cancellation...")
+                    toast({
+                      title: "Fetching Ticket",
+                      description: "Fetching ticket details for cancellation...",
+                    })
                   }}
                 >
                   <Search className="w-4 h-4 mr-2" />
@@ -586,7 +607,10 @@ export default function AgentDashboard() {
                         className="border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-lg bg-transparent"
                         onClick={() => {
                           if (confirm("Cancel entire ticket for all passengers?")) {
-                            alert("Full cancellation initiated. Refund will be processed.")
+                            toast({
+                              title: "Cancellation Initiated",
+                              description: "Full cancellation initiated. Refund will be processed.",
+                            })
                           }
                         }}
                       >
@@ -598,7 +622,10 @@ export default function AgentDashboard() {
                         size="sm"
                         className="border-2 border-[#de6a40] text-[#de6a40] hover:bg-[#de6a40] hover:text-white rounded-lg bg-transparent"
                         onClick={() => {
-                          alert("Opening passenger selection for partial cancellation...")
+                          toast({
+                            title: "Partial Cancellation",
+                            description: "Opening passenger selection for partial cancellation...",
+                          })
                         }}
                       >
                         Partial Cancellation
@@ -758,7 +785,10 @@ export default function AgentDashboard() {
                     className="w-full text-white rounded-lg"
                     style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                     onClick={() => {
-                      alert("Profile updated successfully!")
+                      toast({
+                        title: "Profile Updated",
+                        description: "Profile updated successfully!",
+                      })
                     }}
                   >
                     Update Profile
@@ -788,7 +818,10 @@ export default function AgentDashboard() {
                     className="w-full text-white rounded-lg"
                     style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                     onClick={() => {
-                      alert("Password changed successfully!")
+                      toast({
+                        title: "Password Changed",
+                        description: "Password changed successfully!",
+                      })
                     }}
                   >
                     Change Password

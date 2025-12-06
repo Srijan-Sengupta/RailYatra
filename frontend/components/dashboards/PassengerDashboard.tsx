@@ -23,6 +23,7 @@ import {
   XCircle,
 } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
 
 export default function PassengerDashboard() {
   const [activeSection, setActiveSection] = useState("overview")
@@ -30,7 +31,7 @@ export default function PassengerDashboard() {
   const [selectedTrain, setSelectedTrain] = useState<any>(null)
   const [numPassengers, setNumPassengers] = useState(1)
   const [passengers, setPassengers] = useState<any[]>([])
-  const [pnrStatus, setPnrStatus] = useState<any>(null)
+  const { toast } = useToast()
 
   useEffect(() => {
     let timeout: NodeJS.Timeout
@@ -39,12 +40,17 @@ export default function PassengerDashboard() {
       clearTimeout(timeout)
       timeout = setTimeout(
         () => {
-          alert("Session expired due to inactivity. You will be logged out.")
-          // Redirect to login
-          window.location.href = "/"
+          toast({
+            title: "Session Expired",
+            description: "Session expired due to inactivity. You will be logged out.",
+            variant: "destructive",
+          })
+          setTimeout(() => {
+            window.location.href = "/"
+          }, 2000)
         },
         30 * 60 * 1000,
-      ) // 30 minutes
+      )
     }
 
     const events = ["mousedown", "keydown", "scroll", "touchstart"]
@@ -315,7 +321,11 @@ export default function PassengerDashboard() {
                       if (selectedTrain.selectedClass.available >= numPassengers) {
                         setPassengers(Array(numPassengers).fill({}))
                       } else {
-                        alert("Not enough seats available!")
+                        toast({
+                          title: "Insufficient Seats",
+                          description: "Not enough seats available!",
+                          variant: "destructive",
+                        })
                       }
                     }}
                   >
@@ -447,7 +457,10 @@ export default function PassengerDashboard() {
                     style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                     onClick={() => {
                       // API Call: BOOKING_ENDPOINTS.CREATE
-                      alert("Proceeding to payment gateway...")
+                      toast({
+                        title: "Payment",
+                        description: "Proceeding to payment gateway...",
+                      })
                     }}
                   >
                     <CreditCard className="w-4 h-4 mr-2" />
@@ -477,7 +490,10 @@ export default function PassengerDashboard() {
                 style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                 onClick={() => {
                   // API Call: PNR_ENDPOINTS.CHECK_STATUS
-                  alert("Fetching PNR status...")
+                  toast({
+                    title: "Fetching PNR",
+                    description: "Fetching PNR status...",
+                  })
                 }}
               >
                 <Search className="w-4 h-4 mr-2" />
@@ -540,7 +556,10 @@ export default function PassengerDashboard() {
                         onClick={() => {
                           if (confirm("Cancel entire ticket for all passengers?")) {
                             // API Call: BOOKING_ENDPOINTS.CANCEL_FULL
-                            alert("Full cancellation initiated. Refund will be processed.")
+                            toast({
+                              title: "Cancellation Initiated",
+                              description: "Full cancellation initiated. Refund will be processed.",
+                            })
                           }
                         }}
                       >
@@ -553,7 +572,10 @@ export default function PassengerDashboard() {
                         className="border-2 border-[#de6a40] text-[#de6a40] hover:bg-[#de6a40] hover:text-white rounded-lg bg-transparent"
                         onClick={() => {
                           // Show modal for partial cancellation
-                          alert("Opening passenger selection for partial cancellation...")
+                          toast({
+                            title: "Partial Cancellation",
+                            description: "Opening passenger selection for partial cancellation...",
+                          })
                         }}
                       >
                         Partial Cancellation
@@ -776,7 +798,7 @@ export default function PassengerDashboard() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Age</Label>
+                      <Label className="text-sm font-semibold text-[#0f1620] mb-2 block text-sm">Age</Label>
                       <Input type="number" defaultValue="30" className="border-2 border-[#de6a40]/30 rounded-lg" />
                     </div>
                     <div>
@@ -814,7 +836,10 @@ export default function PassengerDashboard() {
                     style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                     onClick={() => {
                       // API Call: Update profile
-                      alert("Profile updated successfully!")
+                      toast({
+                        title: "Profile Updated",
+                        description: "Profile updated successfully!",
+                      })
                     }}
                   >
                     Update Profile
@@ -846,7 +871,10 @@ export default function PassengerDashboard() {
                     style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
                     onClick={() => {
                       // API Call: Change password
-                      alert("Password changed successfully!")
+                      toast({
+                        title: "Password Changed",
+                        description: "Password changed successfully!",
+                      })
                     }}
                   >
                     Change Password
