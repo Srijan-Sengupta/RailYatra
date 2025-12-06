@@ -13,8 +13,8 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "railway_staff")
-public class RailwayStaff implements Serializable {
+public class RailwayStaff implements Serializable { // TODO: Later
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private Long id;
+    private String id;
 }

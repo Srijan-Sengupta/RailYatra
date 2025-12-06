@@ -1,46 +1,33 @@
 package com.railway.controller;
 
-import com.railway.model.User;
-import com.railway.repository.UserRepository;
-import com.railway.security.JWTUtil;
+import com.railway.dto.LoginRequest;
+import com.railway.dto.PassengerRegisterRequest;
+import com.railway.service.AuthService;
 import com.railway.service.ROLE;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Arrays;
-import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JWTUtil jwtUtil;
+    private final AuthService authService;
 
     @PostMapping("/register")
-    public String register(@RequestBody User user){
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        if(userRepository.findByUsername(user.getUsername()).isPresent()){
-            return "User already exists";
-        }
-        if(Arrays.stream(ROLE.values()).map(Enum::name).anyMatch(user.getRole()::equals)){
-        userRepository.save(user);
-        return "User registered successfully";
-        }
-        return "Illegal role";
+    public ResponseEntity<String> register(@RequestBody PassengerRegisterRequest registerRequest){
+        if(registerRequest.getRole().equals(ROLE.PASSENGER.toString()))
+            return authService.registerPassenger(registerRequest);
+        return ResponseEntity.badRequest().body("TODO");
     }
     @PostMapping("/login")
-    public String login(@RequestBody User user){
-        Optional<User> optionalUser = userRepository.findByUsername(user.getUsername());
-        if(optionalUser.isPresent() && passwordEncoder.matches(user.getPassword(), optionalUser.get().getPassword()) && (ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.PASSENGER) || ROLE.valueOf(optionalUser.get().getRole()).equals(ROLE.AGENT))) {
-            return jwtUtil.generateToken(user.getUsername(), ROLE.valueOf(optionalUser.get().getRole()));
-        }
-        return "Invalid username or password";
+    public ResponseEntity<String> login(@RequestBody LoginRequest request){
+        if(request.getRole().equals(ROLE.PASSENGER.toString())
+                || request.getRole().equals(ROLE.ADMIN.toString())
+        )
+            return authService.loginUser(request);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
    /* @PostMapping("/privileged/login")
     public String privilegedLogin(@RequestBody PrivilegedUser privilegedUser){

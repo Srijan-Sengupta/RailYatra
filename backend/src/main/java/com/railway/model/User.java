@@ -30,7 +30,6 @@ public class User {
     private String phone;
 
     @NotBlank
-    @Column(unique = true)
     private String role;
 
     private int consecutive_fail_attempt;
