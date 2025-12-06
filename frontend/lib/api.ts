@@ -1,5 +1,5 @@
 // API configuration and helper functions
-const API_BASE_URL = "http://localhost:8080/api"
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api"
 
 // Helper function to get auth token
 const getAuthToken = () => {
@@ -34,12 +34,13 @@ export const authAPI = {
   login: async (email: string, password: string, role: string) => {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         username: email, // backend uses username but frontend uses email
-        password,
+        password: password, // Explicitly formatted as password: password
         role: role.toUpperCase(),
       }),
     })
@@ -63,6 +64,7 @@ export const authAPI = {
   }) => {
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
@@ -72,7 +74,7 @@ export const authAPI = {
         age: passengerData.age,
         gender: passengerData.gender,
         phone: passengerData.phone,
-        password: passengerData.password,
+        password: passengerData.password, // Explicitly formatted as password: password
         role: "PASSENGER",
       }),
     })
@@ -97,6 +99,7 @@ export const authAPI = {
   }) => {
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
@@ -106,7 +109,7 @@ export const authAPI = {
         partnerId: agentData.partnerId,
         username: agentData.email, // backend uses username
         phone: agentData.phone,
-        password: agentData.password,
+        password: agentData.password, // Explicitly formatted as password: password
         idProof: agentData.idProof,
         role: "AGENT",
       }),

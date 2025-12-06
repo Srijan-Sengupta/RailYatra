@@ -49,22 +49,8 @@ export default function AgentRegisterPage() {
         idProof: idProof?.name || "",
       })
 
-      // Store user data
-      const user = {
-        ...data.user,
-        email: formData.email,
-        role: "agent",
-        agencyName: formData.agencyName,
-        licenseId: formData.licenseId,
-        partnerId: formData.partnerId,
-      }
-
-      if (data.token) {
-        localStorage.setItem("authToken", data.token)
-      }
-      localStorage.setItem("user", JSON.stringify(user))
-
-      router.push("/dashboard")
+      alert(data.message || "Registration successful! Please login to continue.")
+      router.push("/")
     } catch (error: any) {
       setError(error.message || "Failed to register. Please try again.")
       console.error("Registration error:", error)
