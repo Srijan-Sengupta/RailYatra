@@ -9,6 +9,7 @@ import com.railway.repository.UserRepository;
 import com.railway.security.JWTUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,12 +38,18 @@ public class AuthService {
                     .body("{ \"message\":\"User already exists\"}");
         }
         if(registerRequest.getRole().equals(ROLE.PASSENGER.toString())){
-            User newUser = registerRequest.getUser();
-            userRepository.save(newUser);
-            Passengers passengers = registerRequest.getPassengers();
-            passengers.setUser(newUser);
-            passengerRepository.save(passengers);
-            return ResponseEntity.ok("{ \"message\":\"User registered successfully\"}");
+            try {
+                User newUser = registerRequest.getUser();
+                userRepository.save(newUser);
+                Passengers passengers = registerRequest.getPassengers();
+                passengers.setUser(newUser);
+                passengerRepository.save(passengers);
+                return ResponseEntity.ok("{ \"message\":\"User registered successfully\"}");
+            }catch (DataIntegrityViolationException e){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("{\"message\": \"The provided phone number already exists\"}");
+            }catch (Exception e){
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("{\"message\": \"" + e.getMessage().replaceAll("\"", " ").replaceAll("\n", " ") + "\"}");
+            }
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("{ \"message\":\"Illegal Role\"}");
     }
