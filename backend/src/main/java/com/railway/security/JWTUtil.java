@@ -1,5 +1,5 @@
 package com.railway.security;
-import com.railway.service.ROLE;
+import com.railway.utils.ROLE;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -49,6 +49,6 @@ public class JWTUtil {
     }
     public ROLE getRole(String token) {
         return Jwts.parserBuilder().setSigningKey(getSignInKey()).build()
-                .parseClaimsJws(token).getBody().get("role", ROLE.class);
+                .parseClaimsJws(token).getBody().get("roles", ROLE.class);
     }
 }
