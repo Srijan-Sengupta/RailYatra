@@ -7,7 +7,6 @@ COPY package.json .
 RUN npm i
 
 COPY . .
-COPY ../.env .
 RUN npm run build
 
 FROM docker.io/library/nginx:alpine
