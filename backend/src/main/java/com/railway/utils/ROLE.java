@@ -1,4 +1,4 @@
-package com.railway.service;
+package com.railway.utils;
 
 public enum ROLE {
     PASSENGER,

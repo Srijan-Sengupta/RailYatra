@@ -3,7 +3,7 @@ package com.railway.controller;
 import com.railway.dto.LoginRequest;
 import com.railway.dto.PassengerRegisterRequest;
 import com.railway.service.AuthService;
-import com.railway.service.ROLE;
+import com.railway.utils.ROLE;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
