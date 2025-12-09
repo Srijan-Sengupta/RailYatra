@@ -7,6 +7,7 @@ import com.railway.model.acl.Passengers;
 import com.railway.repository.PassengerRepository;
 import com.railway.repository.UserRepository;
 import com.railway.security.JWTUtil;
+import com.railway.utils.ROLE;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
