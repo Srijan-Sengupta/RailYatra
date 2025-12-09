@@ -3,7 +3,7 @@
 cd ~/RailYatra
 
 echo "Pulling latest code..."
-git pull -u origin main
+git pull
 
 echo "Rebuilding Docker images..."
 sudo podman-compose down
