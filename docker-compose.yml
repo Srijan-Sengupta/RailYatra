@@ -1,0 +1,39 @@
+services:
+  psql:
+    image: docker.io/library/postgres:latest
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: ${POSTGRES_U}
+      POSTGRES_PASSWORD: ${POSTGRES_P}
+      POSTGRES_DB: railway_db
+    env_file:
+      - .env
+    networks:
+      - railyatra_net
+    restart: always
+  backend:
+    ports:
+      - '8080:8080'
+    depends_on:
+      - psql
+    networks:
+      - railyatra_net
+    build:
+      context: ./backend
+    env_file:
+      - .env
+    restart: always
+  frontend:
+    ports:
+      - '3000:80'
+    depends_on:
+      - backend
+    networks:
+      - railyatra_net
+    build:
+      context: ./frontend
+    env_file:
+      - .env
+    restart: always
+networks: { railyatra_net }
