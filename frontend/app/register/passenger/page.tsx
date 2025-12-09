@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ArrowLeft, Train } from "lucide-react"
 import { authAPI } from "@/lib/api"
+import { useToast } from "@/hooks/use-toast"
 
 export default function PassengerRegisterPage() {
   const router = useRouter()
@@ -25,6 +26,7 @@ export default function PassengerRegisterPage() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const { toast } = useToast()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,23 +39,30 @@ export default function PassengerRegisterPage() {
     setLoading(true)
     setError("")
 
-    try {
-      const data = await authAPI.registerPassenger({
-        name: formData.name,
-        email: formData.email,
-        age: Number.parseInt(formData.age),
-        gender: formData.gender,
-        phone: formData.phone,
-        password: formData.password,
-      })
+    const result = await authAPI.registerPassenger({
+      name: formData.name,
+      email: formData.email,
+      age: Number.parseInt(formData.age),
+      gender: formData.gender,
+      phone: formData.phone,
+      password: formData.password,
+    })
 
-      alert(data.message || "Registration successful! Please login to continue.")
+    setLoading(false)
+
+    if (result.success) {
+      toast({
+        title: "Registration Successful",
+        description: result.message || "Registration successful! Please login to continue.",
+      })
       router.push("/")
-    } catch (error: any) {
-      setError(error.message || "Failed to register. Please try again.")
-      console.error("Registration error:", error)
-    } finally {
-      setLoading(false)
+    } else {
+      setError(result.message || "Failed to register. Please try again.")
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: result.message || "Failed to register. Please try again.",
+      })
     }
   }
 

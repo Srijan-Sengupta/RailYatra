@@ -13,9 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Train, Users, Shield, Clock, Sparkles, Globe, Headphones, Zap, Award, ArrowRight } from "lucide-react"
 import { authAPI } from "@/lib/api"
+import { useToast } from "@/hooks/use-toast"
 
 export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login")
+  const { toast } = useToast()
 
   return (
     <div
@@ -289,17 +291,20 @@ function LoginForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
+  const { toast } = useToast()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!role) {
-      alert("Please select your role")
+      toast({
+        title: "Role Required",
+        description: "Please select your role",
+        variant: "destructive",
+      })
       return
     }
 
     setLoading(true)
-    setError("")
 
     try {
       const data = await authAPI.login(email, password, role)
@@ -318,7 +323,11 @@ function LoginForm() {
 
       router.push("/dashboard")
     } catch (error: any) {
-      setError(error.message || "Failed to login. Please check your credentials.")
+      toast({
+        title: "Login Failed",
+        description: error.message || "Failed to login. Please check your credentials.",
+        variant: "destructive",
+      })
       console.error("Login error:", error)
     } finally {
       setLoading(false)
@@ -327,8 +336,6 @@ function LoginForm() {
 
   return (
     <form onSubmit={handleLogin} className="space-y-3">
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">{error}</div>}
-
       <div>
         <Label htmlFor="role" className="text-[#0f1620] font-medium text-sm">
           Select Role

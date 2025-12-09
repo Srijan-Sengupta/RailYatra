@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ArrowLeft, Train, Upload } from "lucide-react"
 import { authAPI } from "@/lib/api"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AgentRegisterPage() {
   const router = useRouter()
@@ -26,6 +27,7 @@ export default function AgentRegisterPage() {
   const [idProof, setIdProof] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const { toast } = useToast()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,24 +40,31 @@ export default function AgentRegisterPage() {
     setLoading(true)
     setError("")
 
-    try {
-      const data = await authAPI.registerAgent({
-        licenseId: formData.licenseId,
-        agencyName: formData.agencyName,
-        partnerId: formData.partnerId,
-        email: formData.email,
-        phone: formData.phone,
-        password: formData.password,
-        idProof: idProof?.name || "",
-      })
+    const result = await authAPI.registerAgent({
+      licenseId: formData.licenseId,
+      agencyName: formData.agencyName,
+      partnerId: formData.partnerId,
+      email: formData.email,
+      phone: formData.phone,
+      password: formData.password,
+      idProof: idProof?.name || "",
+    })
 
-      alert(data.message || "Registration successful! Please login to continue.")
+    setLoading(false)
+
+    if (result.success) {
+      toast({
+        title: "Registration Successful",
+        description: result.message || "Registration successful! Please login to continue.",
+      })
       router.push("/")
-    } catch (error: any) {
-      setError(error.message || "Failed to register. Please try again.")
-      console.error("Registration error:", error)
-    } finally {
-      setLoading(false)
+    } else {
+      setError(result.message || "Failed to register. Please try again.")
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: result.message || "Failed to register. Please try again.",
+      })
     }
   }
 
