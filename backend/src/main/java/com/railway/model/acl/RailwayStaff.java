@@ -1,5 +1,6 @@
 package com.railway.model.acl;
 
+import com.railway.model.User;
 import jakarta.annotation.Generated;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,7 @@ import java.io.Serializable;
 @Table(name = "railway_staff")
 public class RailwayStaff implements Serializable { // TODO: Later
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
+    @OneToOne
+    @JoinColumn(name="user_id")
+    private User user_id;
 }

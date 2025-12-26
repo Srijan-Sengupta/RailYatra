@@ -17,9 +17,6 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class Passengers implements Serializable {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
-
     @OneToOne
     @JoinColumn(name="user_id")
     @NotNull

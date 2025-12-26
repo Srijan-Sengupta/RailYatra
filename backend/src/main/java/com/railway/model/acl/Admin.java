@@ -16,9 +16,6 @@ import java.io.Serializable;
 @NoArgsConstructor
 public class Admin implements Serializable {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
-
     @OneToOne
     @NotNull
     @JoinColumn(name = "user_id")
