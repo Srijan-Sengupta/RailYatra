@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "users", uniqueConstraints = {@UniqueConstraint(columnNames = "username")})
-public class User {
+@Table(uniqueConstraints = {@UniqueConstraint(columnNames = "username")})
+public class Users {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;

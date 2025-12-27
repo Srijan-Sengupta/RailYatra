@@ -2,7 +2,7 @@ package com.railway.service;
 
 import com.railway.dto.LoginRequest;
 import com.railway.dto.PassengerRegisterRequest;
-import com.railway.model.User;
+import com.railway.model.Users;
 import com.railway.model.acl.Passengers;
 import com.railway.repository.PassengerRepository;
 import com.railway.repository.UserRepository;
@@ -40,10 +40,10 @@ public class AuthService {
         }
         if(registerRequest.getRole().equals(ROLE.PASSENGER.toString())){
             try {
-                User newUser = registerRequest.getUser();
-                userRepository.save(newUser);
+                Users newUsers = registerRequest.getUser();
+                userRepository.save(newUsers);
                 Passengers passengers = registerRequest.getPassengers();
-                passengers.setUser(newUser);
+                passengers.setUsers(newUsers);
                 passengerRepository.save(passengers);
                 return ResponseEntity.ok("{ \"message\":\"User registered successfully\"}");
             }catch (DataIntegrityViolationException e){
@@ -56,7 +56,7 @@ public class AuthService {
     }
 
     public ResponseEntity<String> loginUser(LoginRequest req){
-        Optional<User> optionalUser = userRepository.findByUsername(req.getUsername());
+        Optional<Users> optionalUser = userRepository.findByUsername(req.getUsername());
         if(optionalUser.isPresent()
                 && passwordEncoder.matches(req.getPassword(), optionalUser.get().getPassword())
                 && (optionalUser.get().getRole()).equals(req.getRole())) {

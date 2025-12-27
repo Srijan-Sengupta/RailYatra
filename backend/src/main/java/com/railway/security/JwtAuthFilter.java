@@ -1,7 +1,7 @@
 package com.railway.security;
 
 
-import com.railway.model.User;
+import com.railway.model.Users;
 import com.railway.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -9,9 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -31,7 +28,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
         if (token != null && jwtUtil.validateToken(token)) {
             String username = jwtUtil.getUsername(token);
-            Optional<User> userDetails = userRepo.findByUsername(username);
+            Optional<Users> userDetails = userRepo.findByUsername(username);
             if(!userDetails.isPresent()){
                 response.sendRedirect("/login");
             }

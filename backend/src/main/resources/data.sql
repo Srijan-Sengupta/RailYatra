@@ -23,5 +23,5 @@ WITH ids AS (
              WHERE NOT EXISTS (SELECT 1 FROM user_exists)
              RETURNING id
      )
-INSERT INTO admins (id, user_id)
-SELECT id, id FROM user_insert;
+INSERT INTO admin (users_id)
+SELECT id FROM user_insert;
