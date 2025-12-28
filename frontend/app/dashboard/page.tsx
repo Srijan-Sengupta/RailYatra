@@ -13,13 +13,15 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const user = getUser()
-    if (user) {userRole
+    if (user) {
       setUserRole(user.role)
     }
   }, [])
 
   const renderDashboard = () => {
-    switch (userRole) {
+    const normalizedRole = userRole.toLowerCase()
+
+    switch (normalizedRole) {
       case "passenger":
         return <PassengerDashboard />
       case "agent":
