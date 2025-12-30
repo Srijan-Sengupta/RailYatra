@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -22,9 +23,11 @@ public class Train implements Serializable {
     private boolean schedulePref;
     private LocalDate schedule;
 
-    @OneToMany(cascade = CascadeType.PERSIST, mappedBy = "train")
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "train")
+    @ToString.Exclude
     private List<TrainOfferedClasses> classes;
 
-    @OneToMany(cascade = CascadeType.PERSIST, mappedBy = "appearingTrain")
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "appearingTrain")
+    @ToString.Exclude
     private List<TrainRoute> trainRoutes;
 }

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @NoArgsConstructor
@@ -18,6 +19,7 @@ public class TrainOfferedClasses {
 
     @ManyToOne
     @JoinColumn(name = "train_id", nullable = false)
+    @ToString.Exclude
     private Train train;
 
     @Enumerated(EnumType.STRING)

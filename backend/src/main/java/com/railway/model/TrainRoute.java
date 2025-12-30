@@ -1,10 +1,10 @@
 package com.railway.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.time.LocalTime;
@@ -25,6 +25,7 @@ public class TrainRoute implements Serializable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "train_number")
+    @ToString.Exclude
     private Train appearingTrain;
 
     @ManyToOne(fetch = FetchType.LAZY)
