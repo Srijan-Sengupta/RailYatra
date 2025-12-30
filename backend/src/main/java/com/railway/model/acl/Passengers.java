@@ -24,10 +24,10 @@ public class Passengers implements Serializable {
     @OneToOne
     @JoinColumn(name="users_id")
     @NotNull
-    private Users users;
+    private Users user;
 
     private Integer age;
     @NotBlank
     private String gender;
-    private Integer pnr_count;
+    private Integer pnrCount;
 }

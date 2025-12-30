@@ -21,5 +21,5 @@ public class Agent implements Serializable {
     @MapsId
     @OneToOne
     @JoinColumn(name="users_id")
-    private Users users_id;
+    private Users user;
 }

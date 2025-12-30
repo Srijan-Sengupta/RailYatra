@@ -32,7 +32,7 @@ public class Users {
     @NotBlank
     private String role;
 
-    private int consecutive_fail_attempt;
+    private int consecutiveFailAttempt;
     private String name;
-    private String account_status;
+    private String accountStatus;
 }

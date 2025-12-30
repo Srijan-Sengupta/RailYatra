@@ -36,9 +36,9 @@ public class PassengerRegisterRequest {
         newUsers.setUsername(this.getUsername());
         newUsers.setRole(this.getRole());
         newUsers.setPhone(this.getPhone());
-        newUsers.setConsecutive_fail_attempt(0);
+        newUsers.setConsecutiveFailAttempt(0);
         newUsers.setName(this.getName());
-        newUsers.setAccount_status("ACTIVE");
+        newUsers.setAccountStatus("ACTIVE");
         newUsers.setPassword(this.getPassword());
         return newUsers;
     }

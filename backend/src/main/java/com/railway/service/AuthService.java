@@ -43,7 +43,7 @@ public class AuthService {
                 Users newUsers = registerRequest.getUser();
                 userRepository.save(newUsers);
                 Passengers passengers = registerRequest.getPassengers();
-                passengers.setUsers(newUsers);
+                passengers.setUser(newUsers);
                 passengerRepository.save(passengers);
                 return ResponseEntity.ok("{ \"message\":\"User registered successfully\"}");
             }catch (DataIntegrityViolationException e){

@@ -10,11 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(
-        uniqueConstraints = @UniqueConstraint(columnNames = {"train", "class_code"}
-        )
-)
-public class Train_offered_Classes {
+@Table
+public class TrainOfferedClasses {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -25,6 +22,6 @@ public class Train_offered_Classes {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "class_code", nullable = false)
-    private CLASS class_code;
+    private CLASS classCode;
     private int coachCount;
 }

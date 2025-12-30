@@ -20,5 +20,5 @@ public class RailwayStaff implements Serializable { // TODO: Later
     @MapsId
     @OneToOne
     @JoinColumn(name="users_id")
-    private Users users_id;
+    private Users user;
 }
