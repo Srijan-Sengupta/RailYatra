@@ -13,7 +13,7 @@ WITH ids AS (
              SELECT
                  uid,
                  'admin@railway.com',
-                 '$2a$10$pdz5P4i06S/fLfF7jGYUNewb0pfm9N6VayVIW/KFoQaJO9i5/SQFC',
+                 '$2a$10$5ecuLHDVgCG2mSFf/NwyguwW/cCCUyZ36tiAoPsKRHQQnDk3xQ5Tu', -- srijudoesnotforgethispass
                  '0000000000',
                  'ADMIN',
                  0,
