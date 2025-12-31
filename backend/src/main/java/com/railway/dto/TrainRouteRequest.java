@@ -8,20 +8,22 @@ import java.time.LocalTime;
 
 @Data
 public class TrainRouteRequest implements Serializable {
-    private Integer station_order;
-    private LocalTime departure_time;
-    private LocalTime arrival_time;
-    private Double distance_from_src;
-    private String station_code;
+    private Integer order;
+    private LocalTime departureTime;
+    private LocalTime arrivalTime;
+    private Double distanceFromSource;
+    private String stationCode;
+    private Integer day;
 
 
 
     public TrainRoute getTrainRoute() {
         TrainRoute trainRoute = new TrainRoute();
-        trainRoute.setStationOrder(station_order);
-        trainRoute.setDepartureTime(departure_time);
-        trainRoute.setArrivalTime(arrival_time);
-        trainRoute.setDistanceFromSrc(distance_from_src);
+        trainRoute.setStationOrder(order);
+        trainRoute.setDepartureTime(departureTime);
+        trainRoute.setArrivalTime(arrivalTime);
+        trainRoute.setDistanceFromSrc(distanceFromSource);
+        trainRoute.setDay(day);
         return trainRoute;
     }
 }

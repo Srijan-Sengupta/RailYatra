@@ -21,6 +21,7 @@ public class TrainRoute implements Serializable {
     private LocalTime arrivalTime;
     private LocalTime departureTime;
 
+    private Integer day;
     private double distanceFromSrc;
 
     @ManyToOne(fetch = FetchType.LAZY)

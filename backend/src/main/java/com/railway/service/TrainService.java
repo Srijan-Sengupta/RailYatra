@@ -24,18 +24,16 @@ import java.util.Map;
 public class TrainService {
 
     private final TrainRepository trainRepository;
-    private final TrainRouteRepository trainRouteRepository;
     private final StationRepository stationRepository;
-    private final TrainOfferedClassesRepository trainOfferedClassesRepo;
 
     private final int maxPreBookCount = 60;
     private final TrainJourneyRepository trainJourneyRepository;
 
     public ResponseEntity<String> addTrain(TrainAdditionRequest trainAdditionRequest){
         if(
-                !trainRepository.existsTrainByNumber(trainAdditionRequest.getTrainNumber())
+                !trainRepository.existsTrainByNumber(trainAdditionRequest.getTrainId())
                 && !trainAdditionRequest.getTrainName().isEmpty()
-                && trainAdditionRequest.getTrainNumber()!=0
+                && trainAdditionRequest.getTrainId()!=0
         ){
             Train  train = trainAdditionRequest.getTrain();
             train.setClasses(new ArrayList<>());
@@ -48,11 +46,11 @@ public class TrainService {
                 train.getClasses().add(trainOfferedClasses);
             }
             train.setTrainRoutes(new ArrayList<>());
-            for(TrainRouteRequest tr: trainAdditionRequest.getTrainRouteRequests()){
+            for(TrainRouteRequest tr: trainAdditionRequest.getStations()){
                 TrainRoute trainRoute = tr.getTrainRoute();
                 trainRoute.setAppearingTrain(train);
-                if(stationRepository.findByCode(tr.getStation_code()).isPresent())
-                    trainRoute.setStation(stationRepository.findByCode(tr.getStation_code()).get());
+                if(stationRepository.findByCode(tr.getStationCode()).isPresent())
+                    trainRoute.setStation(stationRepository.findByCode(tr.getStationCode()).get());
                 else
                     return ResponseEntity.badRequest().body(
                             "{\"message\": \"Station code not found.\"}"
@@ -64,8 +62,8 @@ public class TrainService {
 
             // Add the train journeys
 
-            if (!trainAdditionRequest.getSchedule_pref()){ // Schedule once true
-                TrainJourney trainJourney = createTrainJourney(train, trainAdditionRequest.getSchedule_date());
+            if (!trainAdditionRequest.getTrain().isSchedulePref()){ // Schedule once true
+                TrainJourney trainJourney = createTrainJourney(train, trainAdditionRequest.getScheduleDates());
                 trainJourneyRepository.save(trainJourney);
             }else{
                 LocalDate date = LocalDate.now();
