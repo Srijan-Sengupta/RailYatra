@@ -142,7 +142,14 @@ export const bookingAPI = {
       method: "POST",
       body: JSON.stringify(bookingData),
     })
-    return response.json()
+
+    const data = await response.json()
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data,
+    }
   },
 
   // Get PNR status
