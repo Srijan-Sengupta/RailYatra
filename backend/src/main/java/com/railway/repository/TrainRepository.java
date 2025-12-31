@@ -6,15 +6,18 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface TrainRepository extends JpaRepository<Train,Long> {
     @Query(
-            value = "SELECT * FROM train t WHERE (t.week_mask & :flag) = :flag AND (t.schedule_pref)",
+            value = """
+        SELECT *\s
+        FROM train t\s
+        WHERE (t.week_mask & :dayMask) != 0
+          AND t.schedule_pref = true
+   \s""",
             nativeQuery = true
     )
-    public List<Train> findTrainsBySchedule_prefIsTrueAndWeek_mask(@Param("flag") int week_mask);
+    List<Train> findTrainsByDayAndIsScheduled(@Param("dayMask") int dayMask);
 
-    Optional<Train> getTrainByNumber(int number);
     boolean existsTrainByNumber(int number);
 }

@@ -1,7 +1,6 @@
 package com.railway.dto;
 
 import com.railway.model.TrainRoute;
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -13,7 +12,6 @@ public class TrainRouteRequest implements Serializable {
     private LocalTime departure_time;
     private LocalTime arrival_time;
     private Double distance_from_src;
-    private Integer train_number;
     private String station_code;
 
 

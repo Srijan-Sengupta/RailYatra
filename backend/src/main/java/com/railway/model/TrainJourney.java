@@ -25,7 +25,7 @@ public class TrainJourney implements Serializable {
 
     private String status;
 
-    private boolean isChartPrepared;
+    private Boolean isChartPrepared;
 
     @ManyToOne
     @JoinColumn(name = "train_number")
