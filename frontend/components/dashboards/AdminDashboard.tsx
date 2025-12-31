@@ -133,6 +133,11 @@ export default function AdminDashboard() {
     return runningDays.map((day) => (day ? "1" : "0")).join("")
   }
 
+  const getWeekMaskDecimal = () => {
+    const binaryString = runningDays.map((day) => (day ? "1" : "0")).join("")
+    return Number.parseInt(binaryString, 2) // Convert binary string to decimal integer
+  }
+
   const getUsedStationCodes = (excludeIndex?: number) => {
     return stations
       .filter((_, idx) => excludeIndex === undefined || idx !== excludeIndex)
@@ -275,9 +280,9 @@ export default function AdminDashboard() {
     const trainData = {
       trainId: trainId, // Use new state variables
       trainName: trainName, // Use new state variables
-      weekMask: getWeekMask(),
+      weekMask: getWeekMaskDecimal(), // Send as decimal integer instead of binary string
       scheduleType: scheduleType,
-      scheduleDates: scheduleType === "once" ? scheduleDatesISO : [], // Use ISO dates for submission
+      scheduleDates: scheduleType === "once" ? scheduleDatesISO[0] || "" : "", // Send single date string instead of array
       classes: Object.entries(classesInfo)
         .filter(([_, info]) => info.selected)
         .map(([className, info]) => ({
@@ -809,22 +814,25 @@ export default function AdminDashboard() {
 
                   {scheduleType === "once" && (
                     <div>
-                      <Label className="text-[#0f1620] font-semibold">Select Dates *</Label>
+                      <Label className="text-[#0f1620] font-semibold mb-2 block">Select Date *</Label>
                       <Calendar
-                        mode="multiple"
-                        selected={selectedDates}
-                        onSelect={(dates) => {
-                          setSelectedDates(dates || [])
-                          // Convert selected Date objects to ISO strings for submission
-                          setScheduleDatesISO((dates || []).map((d) => d.toISOString().split("T")[0]))
+                        mode="single" // Changed from "multiple" to "single" for one date only
+                        selected={selectedDates[0]} // Select only first date
+                        onSelect={(date) => {
+                          if (date) {
+                            setSelectedDates([date])
+                            setScheduleDatesISO([date.toISOString().split("T")[0]])
+                          } else {
+                            setSelectedDates([])
+                            setScheduleDatesISO([])
+                          }
                         }}
+                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))} // Disable dates before today
                         className="border border-[#de6a40]/30 rounded p-2"
                       />
                       <p className="text-sm text-gray-600 mt-2">
-                        Selected Dates:{" "}
-                        {selectedDates.length > 0
-                          ? selectedDates.map((d) => d.toLocaleDateString()).join(", ")
-                          : "None"}
+                        Selected Date:{" "}
+                        {selectedDates.length > 0 ? selectedDates[0].toLocaleDateString() : "No date selected"}
                       </p>
                     </div>
                   )}
