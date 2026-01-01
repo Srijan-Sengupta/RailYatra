@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useToast } from "@/components/ui/use-toast"
+import { useToast } from "@/hooks/use-toast"
 import {
   Train,
   IndianRupee,
@@ -25,114 +25,117 @@ import {
 } from "lucide-react"
 import { trainAPI } from "@/lib/api"
 import { Calendar } from "@/components/ui/calendar" // Assuming Calendar component is available
+import { STATIONS } from "@/lib/stations"
 
 export default function AdminDashboard() {
   const router = useRouter()
   const [activeSection, setActiveSection] = useState("overview")
   const { toast } = useToast()
 
+  // Start: Modified state variables for adding train
   const [addTrainStep, setAddTrainStep] = useState(1)
-  const [trainBasicInfo, setTrainBasicInfo] = useState({
-    trainId: "",
-    trainName: "",
-    runningDays: [false, false, false, false, false, false, false], // Mon-Sun
-  })
-  const [scheduleType, setScheduleType] = useState<"once" | "always">("always")
-  const [selectedDates, setSelectedDates] = useState<Date[]>([])
+  const [trainId, setTrainId] = useState("")
+  const [trainName, setTrainName] = useState("")
+  const [runningDays, setRunningDays] = useState<boolean[]>(Array(7).fill(false))
+  const [scheduleType, setScheduleType] = useState<"always" | "once">("always")
+  const [selectedDates, setSelectedDates] = useState<Date[]>([]) // Renamed from scheduleDates for clarity with Date objects
+  const [scheduleDatesISO, setScheduleDatesISO] = useState<string[]>([]) // For API submission
+  const [numClasses, setNumClasses] = useState(0) // This state is not used in the form but kept for context
   const [classesInfo, setClassesInfo] = useState<{
     [key: string]: { selected: boolean; coaches: number }
   }>({
-    "AC First Class": { selected: false, coaches: 0 },
-    "AC 2-Tier": { selected: false, coaches: 0 },
-    "AC 3-Tier": { selected: false, coaches: 0 },
-    "Sleeper Class": { selected: false, coaches: 0 },
-    "Chair Car": { selected: false, coaches: 0 },
+    TIER_1_AC: { selected: false, coaches: 0 },
+    TIER_2_AC: { selected: false, coaches: 0 },
+    TIER_3_AC: { selected: false, coaches: 0 },
+    SLEEPER: { selected: false, coaches: 0 },
+    SECOND_SITTING: { selected: false, coaches: 0 },
+    CHAIR_CAR: { selected: false, coaches: 0 },
+    EXECUTIVE_CHAIR_CAR: { selected: false, coaches: 0 },
   })
   const [numStations, setNumStations] = useState(0)
   const [stations, setStations] = useState<
     Array<{
-      order: number
-      stationId?: string // Added stationId for clarity and potential API use
       stationCode: string
       stationName: string
       arrivalTime: string
       departureTime: string
       distanceFromSource: number
-      day: number // Added day field for station schedule
+      order: number
+      day: number
     }>
   >([])
-  const [stationList, setStationList] = useState<
-    Array<{ station_id: string; station_name: string; station_code: string }>
-  >([])
+  const [stationList, setStationList] = useState<Array<{ station_code: string; station_name: string }>>(STATIONS)
+  // End: Modified state variables for adding train
+
+  // State for train removal, schedule/fare updates, cancellation, and analytics
+  const [selectedTrain, setSelectedTrain] = useState("") // For train removal and schedule/fare update
+  const [scheduleForm, setScheduleForm] = useState({ stations: "" })
+  const [dateRange, setDateRange] = useState({ start: "", end: "" })
+  const [cancellationReason, setCancellationReason] = useState("")
+  const [reportType, setReportType] = useState("")
+  const [notification, setNotification] = useState({ title: "", body: "" })
 
   const [stationSearch, setStationSearch] = useState<string[]>([])
   const [showStationDropdown, setShowStationDropdown] = useState<boolean[]>([])
   const [stationSelected, setStationSelected] = useState<boolean[]>(Array(numStations || 0).fill(false))
 
+  // Start: Replaced useEffect for station fetching
+  useEffect(() => {
+    setStationList(STATIONS)
+    setFilteredStations(
+      STATIONS.map((s) => ({
+        stationCode: s.station_code,
+        stationName: s.station_name,
+      })),
+    )
+  }, [])
+  // End: Replaced useEffect for station fetching
+
   useEffect(() => {
     if (numStations) {
-      setStationSelected(Array(numStations).fill(false))
+      setStations(
+        Array.from({ length: numStations }, (_, i) => ({
+          stationCode: "",
+          stationName: "",
+          arrivalTime: "",
+          departureTime: "",
+          distanceFromSource: 0,
+          order: i + 1,
+          day: 1,
+        })),
+      )
+      setStationSearch(new Array(numStations).fill(""))
+      setShowStationDropdown(new Array(numStations).fill(false))
+      setStationSelected(Array(numStations).fill(false)) // Reset stationSelected state
     }
   }, [numStations])
 
   // Filtered stations for autocomplete dropdowns
-  const [filteredStations, setFilteredStations] = useState<
-    Array<{ stationId: string; stationCode: string; stationName: string }>
-  >([])
+  const [filteredStations, setFilteredStations] = useState<Array<{ stationCode: string; stationName: string }>>([])
 
-  useEffect(() => {
-    const fetchStations = async () => {
-      
+  // Start: Removed unused local state variables
+  // const [trainForm, setTrainForm] = useState({
+  //   id: "",
+  //   name: "",
+  //   source: "",
+  //   destination: "",
+  //   stations: "",
+  //   classes: "",
+  //   coaches: "",
+  // })
 
-      try {
-        // Assuming trainAPI.getStations() returns an array of station objects
-        // with at least station_id, station_name, and station_code properties.
-        const data: Array<{ station_id: string; station_name: string; station_code: string }> =
-          await trainAPI.getStations()
-        setStationList(data)
-        // Map to the format expected by the UI (adding stationId to ensure unique keys)
-        setFilteredStations(
-          data.map((s) => ({ stationId: s.station_id, stationCode: s.station_code, stationName: s.station_name })),
-        )
-      } catch (error) {
-        console.error("Error fetching stations:", error)
-        // Optionally show a toast for error
-        toast({
-          title: "Error",
-          description: "Failed to load station data.",
-          variant: "destructive",
-        })
-      }
-    }
-    fetchStations()
-  }, [toast]) // Added toast to dependency array
-
-  const [selectedTrain, setSelectedTrain] = useState("")
-  const [cancellationReason, setCancellationReason] = useState("")
-  const [notification, setNotification] = useState({
-    title: "",
-    body: "",
-    audience: "all",
-  })
-  const [reportType, setReportType] = useState("bookings")
-  const [dateRange, setDateRange] = useState({ start: "", end: "" })
-
-  const [trainForm, setTrainForm] = useState({
-    id: "",
-    name: "",
-    source: "",
-    destination: "",
-    stations: "",
-    classes: "",
-    coaches: "",
-  })
-
-  const [scheduleForm, setScheduleForm] = useState({
-    stations: "",
-  })
+  // const [scheduleForm, setScheduleForm] = useState({
+  //   stations: "",
+  // })
+  // End: Removed unused local state variables
 
   const getWeekMask = () => {
-    return trainBasicInfo.runningDays.map((day) => (day ? "1" : "0")).join("")
+    return runningDays.map((day) => (day ? "1" : "0")).join("")
+  }
+
+  const getWeekMaskDecimal = () => {
+    const binaryString = runningDays.map((day) => (day ? "1" : "0")).join("")
+    return Number.parseInt(binaryString, 2) // Convert binary string to decimal integer
   }
 
   const getUsedStationCodes = (excludeIndex?: number) => {
@@ -151,6 +154,10 @@ export default function AdminDashboard() {
     updatedShow[index] = value.length > 0
     setShowStationDropdown(updatedShow)
 
+    const updatedSelected = [...stationSelected]
+    updatedSelected[index] = false
+    setStationSelected(updatedSelected)
+
     // Get already used stations
     const usedStationCodes = getUsedStationCodes(index)
 
@@ -164,93 +171,36 @@ export default function AdminDashboard() {
       )
     })
 
-    setFilteredStations(
-      filtered.map((s) => ({ stationId: s.station_id, stationCode: s.station_code, stationName: s.station_name })),
-    )
+    setFilteredStations(filtered.map((s) => ({ stationCode: s.station_code, stationName: s.station_name })))
   }
 
   const handleStationBlur = (index: number) => {
-    const searchValue = stationSearch[index]
-    const station = stations[index]
-
-    if (stationSelected[index] && searchValue !== `${station.stationName} (${station.stationCode})`) {
-      // Station was modified after selection, clear it
-      const updatedSearch = [...stationSearch]
-      updatedSearch[index] = ""
-      setStationSearch(updatedSearch)
-
-      const updatedStations = [...stations]
-      updatedStations[index] = {
-        ...updatedStations[index],
-        stationId: "",
-        stationCode: "",
-        stationName: "",
-      }
-      setStations(updatedStations)
-
-      const updatedSelected = [...stationSelected]
-      updatedSelected[index] = false
-      setStationSelected(updatedSelected)
-
-      const updatedShow = [...showStationDropdown]
-      updatedShow[index] = false
-      setShowStationDropdown(updatedShow)
-      return
-    }
-
-    // If there's a search value but the station fields aren't populated, clear the search
-    if (searchValue && (!station.stationCode || !station.stationName)) {
-      const expectedFormat =
-        station.stationCode && station.stationName ? `${station.stationName} (${station.stationCode})` : ""
-
-      if (searchValue !== expectedFormat) {
-        const updatedSearch = [...stationSearch]
-        updatedSearch[index] = ""
-        setStationSearch(updatedSearch)
-
-        const updatedStations = [...stations]
-        updatedStations[index] = {
-          ...updatedStations[index],
-          stationId: "",
-          stationCode: "",
-          stationName: "",
-        }
-        setStations(updatedStations)
-      }
-    }
-
-    // Check if the current search value matches any station exactly (to handle duplicates)
-    const usedStationCodes = getUsedStationCodes(index)
-    const matchingStation = stationList.find(
-      (s) =>
-        searchValue.toUpperCase() === `${s.station_name.toUpperCase()} (${s.station_code.toUpperCase()})` ||
-        searchValue.toUpperCase() === s.station_code.toUpperCase() ||
-        searchValue.toUpperCase() === s.station_name.toUpperCase(),
-    )
-
-    // If matching station is already used, clear the field
-    if (matchingStation && usedStationCodes.includes(matchingStation.station_code.toUpperCase())) {
-      const updatedSearch = [...stationSearch]
-      updatedSearch[index] = ""
-      setStationSearch(updatedSearch)
-
-      const updatedStations = [...stations]
-      updatedStations[index] = {
-        ...updatedStations[index],
-        stationId: "",
-        stationCode: "",
-        stationName: "",
-      }
-      setStations(updatedStations)
-    }
-
-    // Hide dropdown
+    // Close dropdown first
     const updatedShow = [...showStationDropdown]
     updatedShow[index] = false
     setShowStationDropdown(updatedShow)
+
+    // If stationSelected[index] is false, it means user typed but didn't select from dropdown
+    if (!stationSelected[index]) {
+      const updatedSearch = [...stationSearch]
+      updatedSearch[index] = ""
+      setStationSearch(updatedSearch)
+
+      const updatedStations = [...stations]
+      updatedStations[index] = {
+        stationCode: "",
+        stationName: "",
+        arrivalTime: updatedStations[index]?.arrivalTime || "",
+        departureTime: updatedStations[index]?.departureTime || "",
+        distanceFromSource: updatedStations[index]?.distanceFromSource || 0,
+        order: index + 1,
+        day: updatedStations[index]?.day || 1,
+      }
+      setStations(updatedStations)
+    }
   }
 
-  const selectStation = (index: number, station: { stationId: string; stationCode: string; stationName: string }) => {
+  const selectStation = (index: number, station: { stationCode: string; stationName: string }) => {
     const usedStationCodes = getUsedStationCodes(index)
     if (usedStationCodes.includes(station.stationCode.toUpperCase())) {
       toast({
@@ -262,10 +212,13 @@ export default function AdminDashboard() {
       // Clear the fields and search input for this index
       const updatedStations = [...stations]
       updatedStations[index] = {
-        ...updatedStations[index],
-        stationId: "",
         stationCode: "",
         stationName: "",
+        arrivalTime: updatedStations[index]?.arrivalTime || "",
+        departureTime: updatedStations[index]?.departureTime || "",
+        distanceFromSource: updatedStations[index]?.distanceFromSource || 0,
+        order: index + 1,
+        day: updatedStations[index]?.day || 1,
       }
       setStations(updatedStations)
 
@@ -277,17 +230,24 @@ export default function AdminDashboard() {
       updatedShow[index] = false
       setShowStationDropdown(updatedShow)
 
+      const updatedSelected = [...stationSelected]
+      updatedSelected[index] = false
+      setStationSelected(updatedSelected)
+
       return
     }
 
-    const updatedStations = [...stations]
-    updatedStations[index] = {
-      ...updatedStations[index],
-      stationId: station.stationId,
+    const newStations = [...stations]
+    newStations[index] = {
       stationCode: station.stationCode,
       stationName: station.stationName,
+      arrivalTime: newStations[index]?.arrivalTime || "",
+      departureTime: newStations[index]?.departureTime || "",
+      distanceFromSource: newStations[index]?.distanceFromSource || 0,
+      order: index + 1,
+      day: newStations[index]?.day || 1,
     }
-    setStations(updatedStations)
+    setStations(newStations)
 
     // Update search value to show "Name (Code)" format
     const updatedSearch = [...stationSearch]
@@ -308,7 +268,6 @@ export default function AdminDashboard() {
 
   const handleSubmitTrain = async () => {
     const stationSchedule = stations.map((station, index) => ({
-      stationId: station.stationId,
       stationCode: station.stationCode,
       stationName: station.stationName,
       arrivalTime: index === 0 ? null : station.arrivalTime,
@@ -319,11 +278,11 @@ export default function AdminDashboard() {
     }))
 
     const trainData = {
-      trainId: trainBasicInfo.trainId,
-      trainName: trainBasicInfo.trainName,
-      weekMask: getWeekMask(),
+      trainId: trainId, // Use new state variables
+      trainName: trainName, // Use new state variables
+      weekMask: getWeekMaskDecimal(), // Send as decimal integer instead of binary string
       scheduleType: scheduleType,
-      scheduleDates: scheduleType === "once" ? selectedDates.map((d) => d.toISOString().split("T")[0]) : [],
+      scheduleDates: scheduleType === "once" ? scheduleDatesISO[0] || "" : "", // Send single date string instead of array
       classes: Object.entries(classesInfo)
         .filter(([_, info]) => info.selected)
         .map(([className, info]) => ({
@@ -344,28 +303,7 @@ export default function AdminDashboard() {
           description: response.message || "Train added successfully!",
         })
         // Reset form
-        setAddTrainStep(1)
-        setTrainBasicInfo({
-          trainId: "",
-          trainName: "",
-          runningDays: [false, false, false, false, false, false, false],
-        })
-        setScheduleType("always")
-        setSelectedDates([])
-        setClassesInfo({
-          "AC First Class": { selected: false, coaches: 0 },
-          "AC 2-Tier": { selected: false, coaches: 0 },
-          "AC 3-Tier": { selected: false, coaches: 0 },
-          "Sleeper Class": { selected: false, coaches: 0 },
-          "Chair Car": { selected: false, coaches: 0 },
-        })
-        setNumStations(0)
-        setStations([])
-        setStationList([]) // Clear station list to force re-fetch if needed on next add
-        // Reset autocomplete states
-        setStationSearch([])
-        setShowStationDropdown([])
-        setFilteredStations([]) // Also reset filtered stations
+        resetForm() // Call the reset function
       } else {
         toast({
           title: "Error",
@@ -385,15 +323,15 @@ export default function AdminDashboard() {
 
   const isStep1Valid = () => {
     return (
-      trainBasicInfo.trainId.trim() !== "" &&
-      trainBasicInfo.trainName.trim() !== "" &&
-      trainBasicInfo.runningDays.some((day) => day === true)
+      trainId.trim() !== "" && // Use new state variables
+      trainName.trim() !== "" && // Use new state variables
+      runningDays.some((day) => day === true)
     )
   }
 
   const isStep2Valid = () => {
     if (scheduleType === "once") {
-      return selectedDates.length > 0
+      return selectedDates.length > 0 // Use the Date object array for validation
     }
     return true // "always" is always valid
   }
@@ -452,13 +390,16 @@ export default function AdminDashboard() {
       updatedStations[index].stationName = ""
       setStations(updatedStations)
 
-      const updatedSearchCode = [...stationSearch] // This variable seems to be from the old logic, should be stationSearch
-      updatedSearchCode[index] = ""
-      setStationSearch(updatedSearchCode) // Use the correct state setter
+      const updatedSearch = [...stationSearch] // Use stationSearch directly
+      updatedSearch[index] = ""
+      setStationSearch(updatedSearch) // Use the correct state setter
 
-      // The old logic had separate search states. With the new simplified state, these are not needed.
-      // setStationSearchCode(...)
-      // setStationSearchName(...)
+      const updatedSelected = [...stationSelected]
+      updatedSelected[index] = false
+      setStationSelected(updatedSelected)
+    } else {
+      // If a match is found, update the station name and code
+      selectStation(index, { stationCode: match.station_code, stationName: match.station_name })
     }
   }
 
@@ -477,13 +418,16 @@ export default function AdminDashboard() {
       updatedStations[index].stationName = ""
       setStations(updatedStations)
 
-      const updatedSearchName = [...stationSearch] // This variable seems to be from the old logic, should be stationSearch
-      updatedSearchName[index] = ""
-      setStationSearch(updatedSearchName) // Use the correct state setter
+      const updatedSearch = [...stationSearch] // Use stationSearch directly
+      updatedSearch[index] = ""
+      setStationSearch(updatedSearch) // Use the correct state setter
 
-      // The old logic had separate search states. With the new simplified state, these are not needed.
-      // setStationSearchCode(...)
-      // setStationSearchName(...)
+      const updatedSelected = [...stationSelected]
+      updatedSelected[index] = false
+      setStationSelected(updatedSelected)
+    } else {
+      // If a match is found, update the station name and code
+      selectStation(index, { stationCode: match.station_code, stationName: match.station_name })
     }
   }
 
@@ -495,7 +439,7 @@ export default function AdminDashboard() {
           s.station_code.toUpperCase().includes(code.toUpperCase()) &&
           !usedStationCodes.includes(s.station_code.toUpperCase()),
       )
-      .map((s) => ({ stationId: s.station_id, stationCode: s.station_code, stationName: s.station_name }))
+      .map((s) => ({ stationCode: s.station_code, stationName: s.station_name }))
   }
 
   const getFilteredStationsByName = (name: string) => {
@@ -506,13 +450,17 @@ export default function AdminDashboard() {
           s.station_name.toUpperCase().includes(name.toUpperCase()) &&
           !usedStationCodes.includes(s.station_code.toUpperCase()),
       )
-      .map((s) => ({ stationId: s.station_id, stationCode: s.station_code, stationName: s.station_name }))
+      .map((s) => ({ stationCode: s.station_code, stationName: s.station_name }))
   }
 
   const handleTimeInput = (index: number, field: "arrivalTime" | "departureTime", value: string) => {
     // Allow only digits and colon, and limit to HH:MM format
     const cleaned = value.replace(/[^\d:]/g, "")
     const updatedStations = [...stations]
+    // Ensure that time inputs for the first station arrival and last station departure are not editable
+    if ((field === "arrivalTime" && index === 0) || (field === "departureTime" && index === stations.length - 1)) {
+      return
+    }
     updatedStations[index] = { ...updatedStations[index], [field]: cleaned }
     setStations(updatedStations)
   }
@@ -535,7 +483,7 @@ export default function AdminDashboard() {
     const digits = timeValue.replace(/\D/g, "")
 
     if (digits.length === 3) {
-      // Format H:MM (e.g., "936" -> "9:36")
+      // Format H:MM (e.g., "936" -> "09:36")
       const hours = Number.parseInt(digits[0])
       const minutes = Number.parseInt(digits.substring(1))
       if (hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59) {
@@ -596,23 +544,37 @@ export default function AdminDashboard() {
     }
 
     setStations(updatedStations)
+  }
 
-    // Ensure the corresponding dropdowns are closed after validation
-    if (field === "arrivalTime") {
-      setShowStationDropdown((prev) => {
-        // Using the simplified state variable
-        const newState = [...prev]
-        newState[index] = false
-        return newState
-      })
-    } else {
-      setShowStationDropdown((prev) => {
-        // Using the simplified state variable
-        const newState = [...prev]
-        newState[index] = false
-        return newState
-      })
-    }
+  const resetForm = () => {
+    setAddTrainStep(1)
+    setTrainId("")
+    setTrainName("")
+    setRunningDays(Array(7).fill(false))
+    setScheduleType("always")
+    setSelectedDates([])
+    setScheduleDatesISO([])
+    setClassesInfo({
+      TIER_1_AC: { selected: false, coaches: 0 },
+      TIER_2_AC: { selected: false, coaches: 0 },
+      TIER_3_AC: { selected: false, coaches: 0 },
+      SLEEPER: { selected: false, coaches: 0 },
+      SECOND_SITTING: { selected: false, coaches: 0 },
+      CHAIR_CAR: { selected: false, coaches: 0 },
+      EXECUTIVE_CHAIR_CAR: { selected: false, coaches: 0 },
+    })
+    setNumStations(0)
+    setStations([])
+    setStationList(STATIONS) // Reset to local data
+    setFilteredStations(
+      STATIONS.map((s) => ({
+        stationCode: s.station_code,
+        stationName: s.station_name,
+      })),
+    )
+    setStationSearch([])
+    setShowStationDropdown([])
+    setStationSelected([])
   }
 
   const renderContent = () => {
@@ -770,8 +732,8 @@ export default function AdminDashboard() {
                       <Input
                         placeholder="Enter Train ID"
                         className="border-[#de6a40]/30"
-                        value={trainBasicInfo.trainId}
-                        onChange={(e) => setTrainBasicInfo({ ...trainBasicInfo, trainId: e.target.value })}
+                        value={trainId} // Use new state variable
+                        onChange={(e) => setTrainId(e.target.value)} // Update new state variable
                       />
                     </div>
                     <div>
@@ -779,8 +741,8 @@ export default function AdminDashboard() {
                       <Input
                         placeholder="Enter Train Name"
                         className="border-[#de6a40]/30"
-                        value={trainBasicInfo.trainName}
-                        onChange={(e) => setTrainBasicInfo({ ...trainBasicInfo, trainName: e.target.value })}
+                        value={trainName} // Use new state variable
+                        onChange={(e) => setTrainName(e.target.value)} // Update new state variable
                       />
                     </div>
                   </div>
@@ -794,14 +756,14 @@ export default function AdminDashboard() {
                           variant="outline"
                           size="sm"
                           className={`border-[#de6a40]/30 ${
-                            trainBasicInfo.runningDays[index]
+                            runningDays[index] // Use new state variable
                               ? "bg-[#de6a40] text-white"
                               : "bg-transparent hover:bg-[#de6a40]/20"
                           }`}
                           onClick={() => {
-                            const newDays = [...trainBasicInfo.runningDays]
+                            const newDays = [...runningDays]
                             newDays[index] = !newDays[index]
-                            setTrainBasicInfo({ ...trainBasicInfo, runningDays: newDays })
+                            setRunningDays(newDays) // Update new state variable
                           }}
                         >
                           {day}
@@ -852,18 +814,25 @@ export default function AdminDashboard() {
 
                   {scheduleType === "once" && (
                     <div>
-                      <Label className="text-[#0f1620] font-semibold">Select Dates *</Label>
+                      <Label className="text-[#0f1620] font-semibold mb-2 block">Select Date *</Label>
                       <Calendar
-                        mode="multiple"
-                        selected={selectedDates}
-                        onSelect={(dates) => setSelectedDates(dates || [])}
+                        mode="single" // Changed from "multiple" to "single" for one date only
+                        selected={selectedDates[0]} // Select only first date
+                        onSelect={(date) => {
+                          if (date) {
+                            setSelectedDates([date])
+                            setScheduleDatesISO([date.toISOString().split("T")[0]])
+                          } else {
+                            setSelectedDates([])
+                            setScheduleDatesISO([])
+                          }
+                        }}
+                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))} // Disable dates before today
                         className="border border-[#de6a40]/30 rounded p-2"
                       />
                       <p className="text-sm text-gray-600 mt-2">
-                        Selected Dates:{" "}
-                        {selectedDates.length > 0
-                          ? selectedDates.map((d) => d.toLocaleDateString()).join(", ")
-                          : "None"}
+                        Selected Date:{" "}
+                        {selectedDates.length > 0 ? selectedDates[0].toLocaleDateString() : "No date selected"}
                       </p>
                     </div>
                   )}
@@ -958,13 +927,12 @@ export default function AdminDashboard() {
                         setNumStations(num)
                         // Initialize stations array with basic structure
                         const newStations = Array.from({ length: num }, (_, i) => ({
-                          order: i + 1,
-                          stationId: "",
                           stationCode: "",
                           stationName: "",
                           arrivalTime: "",
                           departureTime: "",
                           distanceFromSource: 0,
+                          order: i + 1,
                           day: 1, // Initialize day to 1 (minimum value)
                         }))
                         setStations(newStations)
@@ -995,74 +963,73 @@ export default function AdminDashboard() {
                             </tr>
                           </thead>
                           <tbody>
-                            {stations.map((station, index) => (
-                              <tr key={index} className="border-t">
+                            {stations.map((s, i) => (
+                              <tr key={i} className="border-t border-border hover:bg-muted/30">
                                 <td className="p-3">
-                                  <Input type="number" value={station.order} disabled className="w-20 bg-muted" />
+                                  <Input type="number" value={s.order} disabled className="w-20 bg-muted" />
                                 </td>
                                 <td className="p-3 relative">
                                   <Input
                                     placeholder="Type station name or code"
-                                    value={stationSearch[index] || ""}
-                                    onChange={(e) => handleStationInput(index, e.target.value)}
-                                    onBlur={() => handleStationBlur(index)}
-                                    className={!station.stationCode || !station.stationName ? "border-red-300" : ""}
+                                    value={stationSearch[i] || ""}
+                                    onChange={(e) => handleStationInput(i, e.target.value)}
+                                    onBlur={() => handleStationBlur(i)}
+                                    className={!s.stationCode || !s.stationName ? "border-red-300" : ""}
                                   />
-                                  {showStationDropdown[index] && filteredStations.length > 0 && (
+                                  {showStationDropdown[i] && filteredStations.length > 0 && (
                                     <div className="absolute z-20 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                                      {filteredStations.map((s) => (
+                                      {filteredStations.map((station) => (
                                         <div
-                                          key={s.stationId}
+                                          key={station.stationCode} // Using stationCode as key
                                           className="p-2 hover:bg-muted cursor-pointer"
-                                          onMouseDown={() => selectStation(index, s)}
+                                          onMouseDown={(e) => {
+                                            e.preventDefault() // Prevent input blur
+                                            selectStation(i, station)
+                                          }}
                                         >
                                           <div className="font-medium">
-                                            {s.stationName} ({s.stationCode})
+                                            {station.stationName} ({station.stationCode})
                                           </div>
                                         </div>
                                       ))}
                                     </div>
                                   )}
-                                  {showStationDropdown[index] &&
-                                    filteredStations.length === 0 &&
-                                    stationSearch[index] && (
-                                      <div className="absolute z-20 w-full mt-1 bg-background border rounded-md shadow-lg">
-                                        <div className="p-2 text-sm text-muted-foreground">No stations found</div>
-                                      </div>
-                                    )}
+                                  {showStationDropdown[i] && filteredStations.length === 0 && stationSearch[i] && (
+                                    <div className="absolute z-20 w-full mt-1 bg-background border rounded-md shadow-lg">
+                                      <div className="p-2 text-sm text-muted-foreground">No stations found</div>
+                                    </div>
+                                  )}
                                 </td>
                                 <td className="p-3">
                                   <Input
                                     placeholder="--:--"
-                                    value={index === 0 ? "--:--" : station.arrivalTime}
-                                    onChange={(e) => handleTimeInput(index, "arrivalTime", e.target.value)}
-                                    onBlur={() => validateAndFormatTime(index, "arrivalTime")}
+                                    value={i === 0 ? "--:--" : s.arrivalTime}
+                                    onChange={(e) => handleTimeInput(i, "arrivalTime", e.target.value)}
+                                    onBlur={() => validateAndFormatTime(i, "arrivalTime")}
                                     maxLength={5}
-                                    disabled={index === 0}
-                                    className={index > 0 && !station.arrivalTime ? "border-red-300" : ""}
+                                    disabled={i === 0}
+                                    className={i > 0 && !s.arrivalTime ? "border-red-300" : ""}
                                   />
                                 </td>
                                 <td className="p-3">
                                   <Input
                                     placeholder="--:--"
-                                    value={index === stations.length - 1 ? "--:--" : station.departureTime}
-                                    onChange={(e) => handleTimeInput(index, "departureTime", e.target.value)}
-                                    onBlur={() => validateAndFormatTime(index, "departureTime")}
+                                    value={i === stations.length - 1 ? "--:--" : s.departureTime}
+                                    onChange={(e) => handleTimeInput(i, "departureTime", e.target.value)}
+                                    onBlur={() => validateAndFormatTime(i, "departureTime")}
                                     maxLength={5}
-                                    disabled={index === stations.length - 1}
-                                    className={
-                                      index < stations.length - 1 && !station.departureTime ? "border-red-300" : ""
-                                    }
+                                    disabled={i === stations.length - 1}
+                                    className={i < stations.length - 1 && !s.departureTime ? "border-red-300" : ""}
                                   />
                                 </td>
                                 <td className="p-3">
                                   <Input
                                     type="number"
                                     placeholder="0"
-                                    value={station.distanceFromSource || ""}
+                                    value={s.distanceFromSource || ""}
                                     onChange={(e) => {
                                       const updated = [...stations]
-                                      updated[index].distanceFromSource = Number.parseFloat(e.target.value) || 0
+                                      updated[i].distanceFromSource = Number.parseFloat(e.target.value) || 0
                                       setStations(updated)
                                     }}
                                     onKeyDown={(e) => {
@@ -1070,7 +1037,7 @@ export default function AdminDashboard() {
                                         e.preventDefault()
                                       }
                                     }}
-                                    className={station.distanceFromSource < 0 ? "border-red-300" : ""}
+                                    className={s.distanceFromSource < 0 ? "border-red-300" : ""}
                                   />
                                 </td>
                                 <td className="p-3">
@@ -1078,12 +1045,12 @@ export default function AdminDashboard() {
                                     type="number"
                                     min="1"
                                     placeholder="1"
-                                    value={station.day || ""}
+                                    value={s.day || ""}
                                     onChange={(e) => {
                                       const value = Number.parseInt(e.target.value)
                                       if (value >= 1 || e.target.value === "") {
                                         const updated = [...stations]
-                                        updated[index].day = value || 1
+                                        updated[i].day = value || 1
                                         setStations(updated)
                                       }
                                     }}
@@ -1092,7 +1059,7 @@ export default function AdminDashboard() {
                                         e.preventDefault()
                                       }
                                     }}
-                                    className={!station.day || station.day < 1 ? "border-red-300 w-20" : "w-20"}
+                                    className={!s.day || s.day < 1 ? "border-red-300 w-20" : "w-20"}
                                   />
                                 </td>
                               </tr>
@@ -1132,15 +1099,15 @@ export default function AdminDashboard() {
                   <div className="space-y-3 bg-gray-50 p-4 rounded border border-[#de6a40]/20">
                     <div className="grid sm:grid-cols-2 gap-x-4 gap-y-2">
                       <div>
-                        <span className="font-semibold">Train ID:</span> {trainBasicInfo.trainId}
+                        <span className="font-semibold">Train ID:</span> {trainId} {/* Use new state variable */}
                       </div>
                       <div>
-                        <span className="font-semibold">Train Name:</span> {trainBasicInfo.trainName}
+                        <span className="font-semibold">Train Name:</span> {trainName} {/* Use new state variable */}
                       </div>
                       <div>
                         <span className="font-semibold">Running Days:</span> {getWeekMask()} (
                         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                          .filter((_, i) => trainBasicInfo.runningDays[i])
+                          .filter((_, i) => runningDays[i]) // Use new state variable
                           .join(", ")}
                         )
                       </div>
@@ -1170,7 +1137,7 @@ export default function AdminDashboard() {
                         {stations.map((s, i) => (
                           <div key={i} className="flex justify-between items-start border-b border-gray-200 pb-1">
                             <div className="flex-1">
-                              <span className="font-medium">{i + 1}.</span> {s.stationName} ({s.stationCode})
+                              <span className="font-medium">{s.order}.</span> {s.stationName} ({s.stationCode})
                             </div>
                             <div className="text-right ml-4">
                               <div>
