@@ -1,12 +1,15 @@
 package com.railway.service;
 
+import com.railway.dto.ClassInfoData;
 import com.railway.dto.TrainAdditionRequest;
 import com.railway.dto.TrainRouteRequest;
 import com.railway.model.Train;
 import com.railway.model.TrainJourney;
 import com.railway.model.TrainOfferedClasses;
 import com.railway.model.TrainRoute;
-import com.railway.repository.*;
+import com.railway.repository.StationRepository;
+import com.railway.repository.TrainJourneyRepository;
+import com.railway.repository.TrainRepository;
 import com.railway.utils.CLASS;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -31,17 +33,17 @@ public class TrainService {
 
     public ResponseEntity<String> addTrain(TrainAdditionRequest trainAdditionRequest){
         if(
-                !trainRepository.existsTrainByNumber(trainAdditionRequest.getTrainId())
+                !trainRepository.existsTrainByNumber(Integer.parseInt(trainAdditionRequest.getTrainId()))
                 && !trainAdditionRequest.getTrainName().isEmpty()
-                && trainAdditionRequest.getTrainId()!=0
+                && Integer.parseInt(trainAdditionRequest.getTrainId())!=0
         ){
             Train  train = trainAdditionRequest.getTrain();
             train.setClasses(new ArrayList<>());
-            for(Map.Entry<String, Integer> classes: trainAdditionRequest.getClasses().entrySet()){
+            for(ClassInfoData classes: trainAdditionRequest.getClasses()){
                 TrainOfferedClasses trainOfferedClasses = new TrainOfferedClasses();
                 trainOfferedClasses.setTrain(train);
-                trainOfferedClasses.setClassCode(CLASS.valueOf(classes.getKey()));
-                trainOfferedClasses.setCoachCount(classes.getValue());
+                trainOfferedClasses.setClassCode(CLASS.valueOf(classes.getClassName()));
+                trainOfferedClasses.setCoachCount(classes.getCoaches());
                 //trainOfferedClassesRepo.save(trainOfferedClasses);
                 train.getClasses().add(trainOfferedClasses);
             }
@@ -71,7 +73,7 @@ public class TrainService {
                     date = date.plusDays(1);
                     if(
                             !trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), date)
-                            && (train.getWeekMask() & date.getDayOfWeek().getValue() )!= date.getDayOfWeek().getValue()
+                            && (train.getWeekMask() & date.getDayOfWeek().getValue() )== date.getDayOfWeek().getValue()
                     ){
                         TrainJourney trainJourney = createTrainJourney(train, date);
                         trainJourneyRepository.save(trainJourney);
@@ -81,7 +83,7 @@ public class TrainService {
 
             return ResponseEntity.ok("{\"message\": \"Train added successfully\"}");
         }else
-            return ResponseEntity.badRequest().body("{\"message\": \"Insufficient Data provided\"}");
+            return ResponseEntity.badRequest().body("{\"message\": \"Insufficient Data provided or train already exists\"}");
     }
 
     private TrainJourney createTrainJourney(Train train, LocalDate date) {

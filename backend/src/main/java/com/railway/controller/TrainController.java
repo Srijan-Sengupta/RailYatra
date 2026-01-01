@@ -15,7 +15,7 @@ public class TrainController {
     private final TrainService trainService;
 
     //@PreAuthorize("hasAnyRole(T(com.railway.utils.ROLE).ADMIN, T(com.railway.utils.ROLE).RAILWAY_STAFF)")
-    @PostMapping("/add")
+    @PostMapping
     public ResponseEntity<String> addTrain(@RequestBody TrainAdditionRequest train){
             return trainService.addTrain(train);
     }
