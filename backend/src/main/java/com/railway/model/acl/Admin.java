@@ -1,6 +1,6 @@
 package com.railway.model.acl;
 
-import com.railway.model.User;
+import com.railway.model.Users;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -11,16 +11,16 @@ import java.io.Serializable;
 
 @Entity
 @Data
-@Table(name = "admins")
+@Table
 @AllArgsConstructor
 @NoArgsConstructor
 public class Admin implements Serializable {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
+    private String userId;
 
+    @MapsId
     @OneToOne
     @NotNull
-    @JoinColumn(name = "user_id")
-    private User user;
+    @JoinColumn(name = "users_id")
+    private Users user;
 }

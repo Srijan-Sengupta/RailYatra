@@ -13,7 +13,7 @@ WITH ids AS (
              SELECT
                  uid,
                  'admin@railway.com',
-                 '$2a$10$pdz5P4i06S/fLfF7jGYUNewb0pfm9N6VayVIW/KFoQaJO9i5/SQFC',
+                 '$2a$10$5ecuLHDVgCG2mSFf/NwyguwW/cCCUyZ36tiAoPsKRHQQnDk3xQ5Tu', -- srijudoesnotforgethispass
                  '0000000000',
                  'ADMIN',
                  0,
@@ -23,5 +23,5 @@ WITH ids AS (
              WHERE NOT EXISTS (SELECT 1 FROM user_exists)
              RETURNING id
      )
-INSERT INTO admins (id, user_id)
-SELECT id, id FROM user_insert;
+INSERT INTO admin (users_id)
+SELECT id FROM user_insert;

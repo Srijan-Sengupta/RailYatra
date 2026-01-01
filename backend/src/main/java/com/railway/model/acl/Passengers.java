@@ -1,6 +1,6 @@
 package com.railway.model.acl;
 
-import com.railway.model.User;
+import com.railway.model.Users;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -12,21 +12,22 @@ import java.io.Serializable;
 
 @Entity
 @Data
-@Table(name = "passengers")
+@Table
 @NoArgsConstructor
 @AllArgsConstructor
 public class Passengers implements Serializable {
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
 
+    @Id
+    private String userId;
+
+    @MapsId
     @OneToOne
-    @JoinColumn(name="user_id")
+    @JoinColumn(name="users_id")
     @NotNull
-    private User user;
+    private Users user;
 
     private Integer age;
     @NotBlank
     private String gender;
-    private Integer pnr_count;
+    private Integer pnrCount;
 }

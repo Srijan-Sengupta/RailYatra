@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "users", uniqueConstraints = {@UniqueConstraint(columnNames = "username")})
-public class User {
+@Table(uniqueConstraints = {@UniqueConstraint(columnNames = "username")})
+public class Users {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
@@ -32,7 +32,7 @@ public class User {
     @NotBlank
     private String role;
 
-    private int consecutive_fail_attempt;
+    private int consecutiveFailAttempt;
     private String name;
-    private String account_status;
+    private String accountStatus;
 }

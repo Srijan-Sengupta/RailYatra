@@ -1,11 +1,8 @@
 package com.railway.dto;
 
-import com.railway.model.User;
+import com.railway.model.Users;
 import com.railway.model.acl.Passengers;
 import jakarta.persistence.Column;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -34,16 +31,16 @@ public class PassengerRegisterRequest {
     private Integer age;
     private String gender;
     
-    public User getUser() {
-        User newUser = new User();
-        newUser.setUsername(this.getUsername());
-        newUser.setRole(this.getRole());
-        newUser.setPhone(this.getPhone());
-        newUser.setConsecutive_fail_attempt(0);
-        newUser.setName(this.getName());
-        newUser.setAccount_status("ACTIVE");
-        newUser.setPassword(this.getPassword());
-        return newUser;
+    public Users getUser() {
+        Users newUsers = new Users();
+        newUsers.setUsername(this.getUsername());
+        newUsers.setRole(this.getRole());
+        newUsers.setPhone(this.getPhone());
+        newUsers.setConsecutiveFailAttempt(0);
+        newUsers.setName(this.getName());
+        newUsers.setAccountStatus("ACTIVE");
+        newUsers.setPassword(this.getPassword());
+        return newUsers;
     }
 
     public Passengers getPassengers() {

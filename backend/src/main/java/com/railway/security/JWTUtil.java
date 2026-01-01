@@ -14,7 +14,7 @@ public class JWTUtil {
 
     @Value("${jwt_secret}")
     private String secret;
-    public static final long JWT_TOKEN_VALIDITY = 5 * 60 * 60;
+    public static final long JWT_TOKEN_VALIDITY = 5 * 60 * 60 * 1000; // 5 hours
 
     private Key getSignInKey() {
         return Keys.hmacShaKeyFor(secret.getBytes());
@@ -25,7 +25,7 @@ public class JWTUtil {
         Date expiration = new Date(now.getTime() + JWT_TOKEN_VALIDITY);
         return Jwts.builder()
                 .setSubject(username)
-                .claim("roles", role)
+                .claim("roles", role.name())
                 .setIssuedAt(now)
                 .setExpiration(expiration)
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
@@ -46,9 +46,5 @@ public class JWTUtil {
 
     public String getUsername(String token) {
         return Jwts.parserBuilder().setSigningKey(getSignInKey()).build().parseClaimsJws(token).getBody().getSubject();
-    }
-    public ROLE getRole(String token) {
-        return Jwts.parserBuilder().setSigningKey(getSignInKey()).build()
-                .parseClaimsJws(token).getBody().get("roles", ROLE.class);
     }
 }
