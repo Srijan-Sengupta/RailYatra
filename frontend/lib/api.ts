@@ -24,6 +24,7 @@ const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE_URL}${url}`, {
     ...options,
     headers,
+    credentials: "include",
   })
 
   return response
@@ -141,7 +142,14 @@ export const bookingAPI = {
       method: "POST",
       body: JSON.stringify(bookingData),
     })
-    return response.json()
+
+    const data = await response.json()
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data,
+    }
   },
 
   // Get PNR status
@@ -180,7 +188,14 @@ export const trainAPI = {
       method: "POST",
       body: JSON.stringify(trainData),
     })
-    return response.json()
+
+    const data = await response.json()
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data,
+    }
   },
 
   // Update train
@@ -206,6 +221,11 @@ export const trainAPI = {
       method: "POST",
       body: JSON.stringify({ date, reason }),
     })
+    return response.json()
+  },
+
+  getStations: async () => {
+    const response = await fetchWithAuth("/stations")
     return response.json()
   },
 }
