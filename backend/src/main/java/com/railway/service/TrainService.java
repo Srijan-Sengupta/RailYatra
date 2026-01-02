@@ -28,7 +28,6 @@ public class TrainService {
 
     private final int maxPreBookCount = 60;
     private final TrainJourneyRepository trainJourneyRepository;
-    private final TrainRouteRepository trainRouteRepository;
 
     public ResponseEntity<String> addTrain(TrainDTO trainDTO){
         if(
