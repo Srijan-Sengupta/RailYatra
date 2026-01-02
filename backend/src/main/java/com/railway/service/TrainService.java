@@ -1,12 +1,13 @@
 package com.railway.service;
 
-import com.railway.dto.TrainAdditionRequest;
-import com.railway.dto.TrainRouteRequest;
-import com.railway.model.Train;
-import com.railway.model.TrainJourney;
-import com.railway.model.TrainOfferedClasses;
-import com.railway.model.TrainRoute;
-import com.railway.repository.*;
+import com.railway.dto.ClassInfoData;
+import com.railway.dto.TrainDTO;
+import com.railway.dto.TrainRouteDTO;
+import com.railway.model.*;
+import com.railway.repository.StationRepository;
+import com.railway.repository.TrainJourneyRepository;
+import com.railway.repository.TrainRepository;
+import com.railway.repository.TrainRouteRepository;
 import com.railway.utils.CLASS;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -28,25 +28,26 @@ public class TrainService {
 
     private final int maxPreBookCount = 60;
     private final TrainJourneyRepository trainJourneyRepository;
+    private final TrainRouteRepository trainRouteRepository;
 
-    public ResponseEntity<String> addTrain(TrainAdditionRequest trainAdditionRequest){
+    public ResponseEntity<String> addTrain(TrainDTO trainDTO){
         if(
-                !trainRepository.existsTrainByNumber(trainAdditionRequest.getTrainId())
-                && !trainAdditionRequest.getTrainName().isEmpty()
-                && trainAdditionRequest.getTrainId()!=0
+                !trainRepository.existsTrainByNumber(Integer.parseInt(trainDTO.getTrainId()))
+                && !trainDTO.getTrainName().isEmpty()
+                && Integer.parseInt(trainDTO.getTrainId())!=0
         ){
-            Train  train = trainAdditionRequest.getTrain();
+            Train  train = trainDTO.getTrain();
             train.setClasses(new ArrayList<>());
-            for(Map.Entry<String, Integer> classes: trainAdditionRequest.getClasses().entrySet()){
+            for(ClassInfoData classes: trainDTO.getClasses()){
                 TrainOfferedClasses trainOfferedClasses = new TrainOfferedClasses();
                 trainOfferedClasses.setTrain(train);
-                trainOfferedClasses.setClassCode(CLASS.valueOf(classes.getKey()));
-                trainOfferedClasses.setCoachCount(classes.getValue());
+                trainOfferedClasses.setClassCode(CLASS.valueOf(classes.getClassName()));
+                trainOfferedClasses.setCoachCount(classes.getCoaches());
                 //trainOfferedClassesRepo.save(trainOfferedClasses);
                 train.getClasses().add(trainOfferedClasses);
             }
             train.setTrainRoutes(new ArrayList<>());
-            for(TrainRouteRequest tr: trainAdditionRequest.getStations()){
+            for(TrainRouteDTO tr: trainDTO.getStations()){
                 TrainRoute trainRoute = tr.getTrainRoute();
                 trainRoute.setAppearingTrain(train);
                 if(stationRepository.findByCode(tr.getStationCode()).isPresent())
@@ -62,8 +63,8 @@ public class TrainService {
 
             // Add the train journeys
 
-            if (!trainAdditionRequest.getTrain().isSchedulePref()){ // Schedule once true
-                TrainJourney trainJourney = createTrainJourney(train, trainAdditionRequest.getScheduleDates());
+            if (!trainDTO.getTrain().isSchedulePref()){ // Schedule once true
+                TrainJourney trainJourney = createTrainJourney(train, trainDTO.getTrain().getSchedule());
                 trainJourneyRepository.save(trainJourney);
             }else{
                 LocalDate date = LocalDate.now();
@@ -71,7 +72,7 @@ public class TrainService {
                     date = date.plusDays(1);
                     if(
                             !trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), date)
-                            && (train.getWeekMask() & date.getDayOfWeek().getValue() )!= date.getDayOfWeek().getValue()
+                            && (train.getWeekMask() & date.getDayOfWeek().getValue() )== date.getDayOfWeek().getValue()
                     ){
                         TrainJourney trainJourney = createTrainJourney(train, date);
                         trainJourneyRepository.save(trainJourney);
@@ -81,7 +82,7 @@ public class TrainService {
 
             return ResponseEntity.ok("{\"message\": \"Train added successfully\"}");
         }else
-            return ResponseEntity.badRequest().body("{\"message\": \"Insufficient Data provided\"}");
+            return ResponseEntity.badRequest().body("{\"message\": \"Insufficient Data provided or train already exists\"}");
     }
 
     private TrainJourney createTrainJourney(Train train, LocalDate date) {
@@ -106,5 +107,28 @@ public class TrainService {
                 trainJourneyRepository.save(journey);
             }
         }
+    }
+
+    public List<Train> search(String src, String dest, LocalDate date) {
+        List<Train> trains =  stationRepository.findByCode(src).orElseThrow()
+                .getTrainRoutes()
+                .stream()
+                .map(TrainRoute::getAppearingTrain).toList();
+        List<Train> filteredTrains =  stationRepository.findByCode(dest).orElseThrow()
+                .getTrainRoutes()
+                .stream()
+                .map(TrainRoute::getAppearingTrain).filter(
+                        appearingTrain ->
+                                trains.stream()
+                                        .anyMatch(
+                                                train -> appearingTrain.getNumber() == train.getNumber()
+                                        )
+                )
+                .toList();
+        return filteredTrains
+                .stream().filter(
+                        train -> date.equals(train.getSchedule()) ||
+                                (train.getWeekMask() & date.getDayOfWeek().getValue()) == date.getDayOfWeek().getValue()
+                ).toList();
     }
 }
