@@ -270,11 +270,11 @@ export default function AdminDashboard() {
     const stationSchedule = stations.map((station, index) => ({
       stationCode: station.stationCode,
       stationName: station.stationName,
-      arrivalTime: index === 0 ? null : station.arrivalTime,
-      departureTime: index === stations.length - 1 ? null : station.departureTime,
+      arrivalTime: index === 0 ? "" : station.arrivalTime,
+      departureTime: index === stations.length - 1 ? "" : station.departureTime,
       distanceFromSource: station.distanceFromSource,
       order: station.order,
-      day: station.day, // Include day in submission data
+      day: station.day,
     }))
 
     const trainData = {
