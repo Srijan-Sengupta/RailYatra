@@ -9,7 +9,6 @@ import com.railway.repository.UserRepository;
 import com.railway.security.JWTUtil;
 import com.railway.utils.ROLE;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,14 +20,10 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-    @Autowired
-    private  UserRepository userRepository;
-    @Autowired
-    private  PassengerRepository passengerRepository;
-    @Autowired
-    private  PasswordEncoder passwordEncoder;
-    @Autowired
-    private  JWTUtil jwtUtil;
+    private final UserRepository userRepository;
+    private final PassengerRepository passengerRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JWTUtil jwtUtil;
 
 
     public ResponseEntity<String> registerPassenger(PassengerRegisterRequest registerRequest){

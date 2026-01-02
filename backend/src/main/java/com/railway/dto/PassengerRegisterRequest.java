@@ -1,5 +1,6 @@
 package com.railway.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.railway.model.Users;
 import com.railway.model.acl.Passengers;
 import jakarta.persistence.Column;
@@ -30,7 +31,8 @@ public class PassengerRegisterRequest {
     private String account_status;
     private Integer age;
     private String gender;
-    
+
+    @JsonIgnore
     public Users getUser() {
         Users newUsers = new Users();
         newUsers.setUsername(this.getUsername());
