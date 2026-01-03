@@ -71,7 +71,7 @@ public class TrainService {
                     date = date.plusDays(1);
                     if(
                             !trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), date)
-                            && (train.getWeekMask() & date.getDayOfWeek().getValue() )== date.getDayOfWeek().getValue()
+                            && (train.getWeekMask() & (int)Math.pow(2, 7 - date.getDayOfWeek().getValue()) ) != 0
                     ){
                         TrainJourney trainJourney = createTrainJourney(train, date);
                         trainJourneyRepository.save(trainJourney);
