@@ -1,10 +1,7 @@
 package com.railway.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -15,8 +12,10 @@ import java.util.List;
 @Table
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Train implements Serializable {
     @Id
+    @EqualsAndHashCode.Include
     private int number;
     private String name;
     private byte weekMask;

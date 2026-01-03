@@ -67,7 +67,7 @@ public class TrainController {
                 reqDate = LocalDate.now();
             else
                 reqDate = LocalDate.parse(date);
-            if(!trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(trainId, reqDate))
+            if(!trainJourneyRepository.existsByTrainAndDate(trainRepository.getTrainByNumber(trainId).orElseThrow(), reqDate))
                 return ResponseEntity.badRequest().body(ApiResponse.builder().message("No such train journey exists").build());
 
             double srcDist = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(

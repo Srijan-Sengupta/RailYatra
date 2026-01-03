@@ -38,4 +38,7 @@ public enum CLASS {
     public String find_berth(int seat_number){
         return  berth_list[(seat_number-1)%coup_size];
     }
+    public String find_coach(int count) {
+        return prefix + (count/seats);
+    }
 }

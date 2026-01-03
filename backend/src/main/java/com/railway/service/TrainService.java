@@ -3,14 +3,13 @@ package com.railway.service;
 import com.railway.dto.ClassInfoData;
 import com.railway.dto.TrainDTO;
 import com.railway.dto.TrainRouteDTO;
-import com.railway.model.Train;
-import com.railway.model.TrainJourney;
-import com.railway.model.TrainOfferedClasses;
-import com.railway.model.TrainRoute;
+import com.railway.model.*;
 import com.railway.repository.StationRepository;
 import com.railway.repository.TrainJourneyRepository;
 import com.railway.repository.TrainRepository;
+import com.railway.repository.TrainRouteRepository;
 import com.railway.utils.CLASS;
+import com.railway.utils.TRAIN_STATUS;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -30,6 +29,7 @@ public class TrainService {
 
     private final int maxPreBookCount = 60;
     private final TrainJourneyRepository trainJourneyRepository;
+    private final TrainRouteRepository trainRouteRepository;
 
     public ResponseEntity<String> addTrain(TrainDTO trainDTO){
         if(
@@ -90,7 +90,7 @@ public class TrainService {
         TrainJourney trainJourney = new TrainJourney();
         trainJourney.setTrain(train);
         trainJourney.setDate(date);
-        trainJourney.setStatus("ACTIVE");
+        trainJourney.setStatus(TRAIN_STATUS.ACTIVE);
         trainJourney.setIsChartPrepared(false);
         return trainJourney;
     }
@@ -111,25 +111,30 @@ public class TrainService {
     }
 
     public List<Train> search(String src, String dest, LocalDate date) {
-        List<Train> trains =  stationRepository.findByCode(src).orElseThrow()
+        Station source = stationRepository.findByCode(src).orElseThrow();
+        List<Train> trains =  source
                 .getTrainRoutes()
                 .stream()
                 .map(TrainRoute::getAppearingTrain).toList();
-        List<Train> filteredTrains =  stationRepository.findByCode(dest).orElseThrow()
+        Station destination = stationRepository.findByCode(dest).orElseThrow();
+        List<Train> filteredTrains =  destination
                 .getTrainRoutes()
                 .stream()
-                .map(TrainRoute::getAppearingTrain).filter(
+                .map(TrainRoute::getAppearingTrain).distinct().filter(
                         appearingTrain ->
                                 trains.stream()
                                         .anyMatch(
                                                 train -> appearingTrain.getNumber() == train.getNumber()
                                         )
                 )
-                .toList();
+                .filter(
+                        train -> trainRouteRepository.getTrainRouteByStationAndAppearingTrain(source, train).orElseThrow().getStationOrder()<trainRouteRepository.getTrainRouteByStationAndAppearingTrain(destination, train).orElseThrow().getStationOrder()
+                ).toList();
+
         return filteredTrains
                 .stream().filter(
                         train -> date.equals(train.getSchedule()) ||
-                                (train.getWeekMask() & date.getDayOfWeek().getValue()) == date.getDayOfWeek().getValue()
+                                (train.getWeekMask() & (int)Math.pow(2, 7-date.getDayOfWeek().getValue())) != 0
                 ).toList();
     }
 }
