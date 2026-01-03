@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface TrainRepository extends JpaRepository<Train,Long> {
     @Query(
@@ -20,4 +21,6 @@ public interface TrainRepository extends JpaRepository<Train,Long> {
     List<Train> findTrainsByDayAndIsScheduled(@Param("dayMask") int dayMask);
 
     boolean existsTrainByNumber(int number);
+
+    Optional<Train> getTrainByNumber(int number);
 }
