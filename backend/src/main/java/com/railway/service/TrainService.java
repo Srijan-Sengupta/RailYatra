@@ -3,11 +3,13 @@ package com.railway.service;
 import com.railway.dto.ClassInfoData;
 import com.railway.dto.TrainDTO;
 import com.railway.dto.TrainRouteDTO;
-import com.railway.model.*;
+import com.railway.model.Train;
+import com.railway.model.TrainJourney;
+import com.railway.model.TrainOfferedClasses;
+import com.railway.model.TrainRoute;
 import com.railway.repository.StationRepository;
 import com.railway.repository.TrainJourneyRepository;
 import com.railway.repository.TrainRepository;
-import com.railway.repository.TrainRouteRepository;
 import com.railway.utils.CLASS;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -70,7 +72,7 @@ public class TrainService {
                 for (int next = 1; next <= maxPreBookCount; next++) {
                     date = date.plusDays(1);
                     if(
-                            !trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), date)
+                            !trainJourneyRepository.existsByTrainAndDate(train, date)
                             && (train.getWeekMask() & (int)Math.pow(2, 7 - date.getDayOfWeek().getValue()) ) != 0
                     ){
                         TrainJourney trainJourney = createTrainJourney(train, date);
@@ -98,10 +100,10 @@ public class TrainService {
     public void addTrainJourney(){
         LocalDate toSchedule = LocalDate.now().plusDays(maxPreBookCount);
         List<Train> trains = trainRepository.findTrainsByDayAndIsScheduled(
-                (int) Math.pow(2,toSchedule.getDayOfWeek().getValue()-1)
+                (int) Math.pow(2,7-toSchedule.getDayOfWeek().getValue())
         );
         for (Train train : trains) {
-            if(trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), toSchedule)){
+            if(!trainJourneyRepository.existsByTrainAndDate(train, toSchedule)){
                 TrainJourney journey = createTrainJourney(train, toSchedule);
                 trainJourneyRepository.save(journey);
             }
