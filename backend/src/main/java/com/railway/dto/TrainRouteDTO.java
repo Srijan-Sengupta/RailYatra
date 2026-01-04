@@ -2,6 +2,7 @@ package com.railway.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.railway.model.TrainRoute;
+import jakarta.annotation.Nullable;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -14,6 +15,8 @@ public class TrainRouteDTO implements Serializable {
     private String arrivalTime;
     private Double distanceFromSource;
     private String stationCode;
+    @Nullable
+    private String stationName;
     private Integer day;
 
     public static TrainRouteDTO makeTrainRouteDTO(TrainRoute trainRoute) {
@@ -24,6 +27,7 @@ public class TrainRouteDTO implements Serializable {
             trainRouteDTO.distanceFromSource = trainRoute.getDistanceFromSrc();
             trainRouteDTO.stationCode = trainRoute.getStation().getCode();
             trainRouteDTO.day = trainRoute.getDay();
+        trainRouteDTO.stationName = trainRoute.getStation().getName();
             return trainRouteDTO;
     }
 
