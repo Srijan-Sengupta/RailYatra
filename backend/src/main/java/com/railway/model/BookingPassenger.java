@@ -29,13 +29,10 @@ public class BookingPassenger implements Serializable {
     private BOOKING_STATUS bookingStatus;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(referencedColumnName = "pnr_number", nullable = false)
+    @JoinColumn(referencedColumnName = "pnrNumber", nullable = false)
     private Ticket ticket;
 
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(referencedColumnName = "id")
     private List<Cancellation> cancellations;
-
-    @OneToOne
-    private Payment payment;
 }

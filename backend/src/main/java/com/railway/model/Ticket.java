@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
@@ -29,6 +30,7 @@ public class Ticket implements Serializable {
     @Temporal(TemporalType.TIMESTAMP)
     @CreationTimestamp
     private LocalDateTime createTime;
+    @Enumerated(EnumType.STRING)
     private BOOKING_STATUS bookingStatus;
 
     @Enumerated(EnumType.STRING)
@@ -45,9 +47,17 @@ public class Ticket implements Serializable {
     @JoinColumn(name = "dest_station", referencedColumnName = "code", nullable = false)
     private Station destStation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "journey_id", nullable = false)
+    @ToString.Exclude
+    private TrainJourney trainJourney;
+
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "booking_passenger")
     private List<BookingPassenger> bookingPassenger;
+
+    @OneToOne
+    private Payment payment;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_user")
