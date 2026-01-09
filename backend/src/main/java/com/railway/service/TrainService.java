@@ -4,12 +4,12 @@ import com.railway.dto.ClassInfoData;
 import com.railway.dto.TrainDTO;
 import com.railway.dto.TrainRouteDTO;
 import com.railway.model.*;
-import com.railway.repository.StationRepository;
-import com.railway.repository.TrainJourneyRepository;
-import com.railway.repository.TrainRepository;
-import com.railway.repository.TrainRouteRepository;
+import com.railway.repository.*;
 import com.railway.utils.CLASS;
+import com.railway.utils.SEAT_STATUS;
+import com.railway.utils.TRAIN_STATUS;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.util.Pair;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -28,6 +28,10 @@ public class TrainService {
 
     private final int maxPreBookCount = 60;
     private final TrainJourneyRepository trainJourneyRepository;
+    private final TrainRouteRepository trainRouteRepository;
+    private final VacantSeatsRepository vacantSeatsRepository;
+    private final TrainOfferedClassesRepository trainOfferedClassesRepository;
+    private final TicketRepository ticketRepository;
 
     public ResponseEntity<String> addTrain(TrainDTO trainDTO){
         if(
@@ -70,7 +74,7 @@ public class TrainService {
                 for (int next = 1; next <= maxPreBookCount; next++) {
                     date = date.plusDays(1);
                     if(
-                            !trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), date)
+                            !trainJourneyRepository.existsByTrainAndDate(train, date)
                             && (train.getWeekMask() & (int)Math.pow(2, 7 - date.getDayOfWeek().getValue()) ) != 0
                     ){
                         TrainJourney trainJourney = createTrainJourney(train, date);
@@ -88,7 +92,7 @@ public class TrainService {
         TrainJourney trainJourney = new TrainJourney();
         trainJourney.setTrain(train);
         trainJourney.setDate(date);
-        trainJourney.setStatus("ACTIVE");
+        trainJourney.setStatus(TRAIN_STATUS.ACTIVE);
         trainJourney.setIsChartPrepared(false);
         return trainJourney;
     }
@@ -98,10 +102,10 @@ public class TrainService {
     public void addTrainJourney(){
         LocalDate toSchedule = LocalDate.now().plusDays(maxPreBookCount);
         List<Train> trains = trainRepository.findTrainsByDayAndIsScheduled(
-                (int) Math.pow(2,toSchedule.getDayOfWeek().getValue()-1)
+                (int) Math.pow(2,7-toSchedule.getDayOfWeek().getValue())
         );
         for (Train train : trains) {
-            if(trainJourneyRepository.existsTrainJourneyByTrain_NumberAndDate(train.getNumber(), toSchedule)){
+            if(!trainJourneyRepository.existsByTrainAndDate(train, toSchedule)){
                 TrainJourney journey = createTrainJourney(train, toSchedule);
                 trainJourneyRepository.save(journey);
             }
@@ -109,25 +113,78 @@ public class TrainService {
     }
 
     public List<Train> search(String src, String dest, LocalDate date) {
-        List<Train> trains =  stationRepository.findByCode(src).orElseThrow()
+        if (date.isBefore(LocalDate.now()))
+            return null;
+
+        Station source = stationRepository.findByCode(src).orElseThrow();
+        List<Train> trains =  source
                 .getTrainRoutes()
                 .stream()
                 .map(TrainRoute::getAppearingTrain).toList();
-        List<Train> filteredTrains =  stationRepository.findByCode(dest).orElseThrow()
+        Station destination = stationRepository.findByCode(dest).orElseThrow();
+        List<Train> filteredTrains =  destination
                 .getTrainRoutes()
                 .stream()
-                .map(TrainRoute::getAppearingTrain).filter(
+                .map(TrainRoute::getAppearingTrain).distinct().filter(
                         appearingTrain ->
                                 trains.stream()
                                         .anyMatch(
                                                 train -> appearingTrain.getNumber() == train.getNumber()
                                         )
                 )
-                .toList();
+                .filter(
+                        train -> trainRouteRepository.getTrainRouteByStationAndAppearingTrain(source, train).orElseThrow().getStationOrder()<trainRouteRepository.getTrainRouteByStationAndAppearingTrain(destination, train).orElseThrow().getStationOrder()
+                ).toList();
+
         return filteredTrains
                 .stream().filter(
                         train -> date.equals(train.getSchedule()) ||
-                                (train.getWeekMask() & date.getDayOfWeek().getValue()) == date.getDayOfWeek().getValue()
+                                (train.getWeekMask() & (int)Math.pow(2, 7-date.getDayOfWeek().getValue())) != 0
                 ).toList();
+    }
+
+    public double calculateFare(int trainId, String src, String dest, String classCode, String date) throws IllegalArgumentException {
+        LocalDate reqDate = LocalDate.parse(date);
+        trainJourneyRepository.getTrainJourneyByTrainAndDate(
+                        trainRepository.getTrainByNumber(trainId).orElseThrow(() ->
+                                new IllegalArgumentException("No such train exists")), reqDate)
+                .orElseThrow(() -> new IllegalArgumentException("No such train exists on that date"));
+
+        double srcDist = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(
+                stationRepository.findByCode(src).orElseThrow(() ->
+                        new IllegalArgumentException("No such Station exists")),
+                trainRepository.getTrainByNumber(trainId).orElseThrow()
+        ).orElseThrow(() -> new IllegalArgumentException("This train does not appear on that station")).getDistanceFromSrc();
+        double destDist = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(
+                stationRepository.findByCode(dest).orElseThrow(() ->
+                        new IllegalArgumentException("No such Station exists")),
+                trainRepository.getTrainByNumber(trainId).orElseThrow()
+        ).orElseThrow(() -> new IllegalArgumentException("This train does not appear on that station")).getDistanceFromSrc();
+        double distance = destDist - srcDist;
+        return CLASS.valueOf(classCode.toUpperCase()).getFare_per_km() * distance;
+    }
+
+    public Pair<SEAT_STATUS, Integer> getAvailability(int trainId, String className, String date) throws IllegalArgumentException {
+        LocalDate reqDate = LocalDate.parse(date);
+        TrainJourney journey = trainJourneyRepository.getTrainJourneyByTrainAndDate(
+                trainRepository.getTrainByNumber(trainId).orElseThrow(() ->
+                        new IllegalArgumentException("No such train exists")),
+                reqDate
+        ).orElseThrow(() -> new IllegalArgumentException("No such train exists on that date"));
+
+        long totalSeats = (long) CLASS.valueOf(className).getSeats()
+                * trainOfferedClassesRepository.getTrainOfferedClassesByTrainAndClassCode(
+                journey.getTrain(), CLASS.valueOf(className)).orElseThrow(
+                () -> new IllegalArgumentException("That class does not exist in this train"
+                )).getCoachCount();
+
+        long canceledSeats = vacantSeatsRepository
+                .countByTrainJourneyAndClassCode(journey, CLASS.valueOf(className.toUpperCase()));
+
+        long bookedSeats = ticketRepository.countConfirmedSeats(journey, CLASS.valueOf(className));
+
+        long availableSeats = totalSeats + canceledSeats - bookedSeats;
+
+        return Pair.of(availableSeats < 0 ? SEAT_STATUS.WAITING : SEAT_STATUS.AVAILABLE, (int) Math.abs(availableSeats));
     }
 }

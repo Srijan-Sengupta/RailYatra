@@ -1,5 +1,6 @@
 package com.railway.model;
 
+import com.railway.utils.TRAIN_STATUS;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -23,7 +24,8 @@ public class TrainJourney implements Serializable {
     @NotNull
     private LocalDate date;
 
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private TRAIN_STATUS status;
 
     private Boolean isChartPrepared;
 
