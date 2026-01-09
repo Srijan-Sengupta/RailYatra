@@ -114,6 +114,9 @@ public class TrainService {
     }
 
     public List<Train> search(String src, String dest, LocalDate date) {
+        if (date.isBefore(LocalDate.now()))
+            return null;
+
         Station source = stationRepository.findByCode(src).orElseThrow();
         List<Train> trains =  source
                 .getTrainRoutes()
