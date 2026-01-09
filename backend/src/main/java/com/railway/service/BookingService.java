@@ -11,6 +11,7 @@ import com.railway.utils.SEAT_STATUS;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.util.Pair;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -137,5 +138,15 @@ public class BookingService {
                 vacantSeatsRepository.delete(seat);
             }
         }
+    }
+
+    public List<Long> listMyTickets(Authentication auth) {
+        Users user = (Users) auth.getPrincipal();
+        return ticketRepository.findTicketsByBookingUser(user).stream().map(Ticket::getPnrNumber).toList();
+    }
+
+    public Ticket getTicket(Authentication auth, Long pnrNumber) {
+        Users user = (Users) auth.getPrincipal();
+        return ticketRepository.findTicketsByBookingUserAndPnrNumber(user, pnrNumber);
     }
 }

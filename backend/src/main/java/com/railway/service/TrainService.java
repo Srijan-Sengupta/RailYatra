@@ -135,11 +135,12 @@ public class TrainService {
                 .filter(
                         train -> trainRouteRepository.getTrainRouteByStationAndAppearingTrain(source, train).orElseThrow().getStationOrder()<trainRouteRepository.getTrainRouteByStationAndAppearingTrain(destination, train).orElseThrow().getStationOrder()
                 ).toList();
-
         return filteredTrains
                 .stream().filter(
-                        train -> date.equals(train.getSchedule()) ||
-                                (train.getWeekMask() & (int)Math.pow(2, 7-date.getDayOfWeek().getValue())) != 0
+                        train -> {
+                            int offset = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(source, train).orElseThrow().getDay() - 1;
+                            return date.minusDays(offset).equals(train.getSchedule()) || (train.getWeekMask() & (int) Math.pow(2, 7 - date.getDayOfWeek().getValue())) != 0;
+                        }
                 ).toList();
     }
 
