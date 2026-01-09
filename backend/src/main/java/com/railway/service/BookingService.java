@@ -67,7 +67,7 @@ public class BookingService {
             passenger.setBookingStatus(seats.get(i).getFirst().equals(SEAT_STATUS.AVAILABLE) ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.WAITING);
             passenger.setName(request.getPassengers().get(i).getName());
             passenger.setGender(request.getPassengers().get(i).getGender());
-            passenger.setSeatNumber(seats.get(i).getSecond() % c.getSeats());
+            passenger.setSeatNumber(c.findSeatNumber(seats.get(i).getSecond()));
             passenger.setCoach(c.find_coach(seats.get(i).getSecond()));
             passenger.setStatusNumber(seats.get(i).getSecond());
             passenger.setIdType(request.getPassengers().get(i).getIdType());

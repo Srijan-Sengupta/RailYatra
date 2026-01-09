@@ -9,8 +9,8 @@ public enum CLASS {
     TIER_1_AC("H", 24, 4, 20.0f, 80, new String[]{"LOWER", "UPPER", "LOWER", "UPPER"}),
 
     SECOND_SITTING("D", 120, 6, 3.0f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
-    CHAIR_CAR("CC", 120, 6, 10.0f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
-    EXECUTIVE_CHAIR_CAR("EC", 120, 6, 20.0f, 80, new String[]{"WINDOW", "ASIDE", "ASIDE", "WINDOW"});
+    CHAIR_CAR("B", 72, 6, 10.0f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
+    EXECUTIVE_CHAIR_CAR("M", 56, 6, 20.0f, 80, new String[]{"WINDOW", "ASIDE", "ASIDE", "WINDOW"});
 
     @Getter
     private final String prefix;
@@ -35,10 +35,10 @@ public enum CLASS {
         this.berth_list = berth_list;
     }
 
-    public String find_berth(int seat_number){
-        return  berth_list[(seat_number-1)%coup_size];
+    public int findSeatNumber(int number) {
+        return (number - 1) % seats + 1;
     }
     public String find_coach(int count) {
-        return prefix + (count / seats) + 1;
+        return prefix + "-" + ((count / seats) + 1);
     }
 }
