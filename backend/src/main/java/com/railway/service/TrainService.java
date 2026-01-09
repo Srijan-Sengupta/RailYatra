@@ -31,7 +31,6 @@ public class TrainService {
     private final TrainRouteRepository trainRouteRepository;
     private final VacantSeatsRepository vacantSeatsRepository;
     private final TrainOfferedClassesRepository trainOfferedClassesRepository;
-    private final BookingPassengerRepository bookingPassengerRepository;
     private final TicketRepository ticketRepository;
 
     public ResponseEntity<String> addTrain(TrainDTO trainDTO){
@@ -144,7 +143,7 @@ public class TrainService {
                 ).toList();
     }
 
-    public double calculateFare(int trainId, String src, String dest, String classCode, String date) throws Exception {
+    public double calculateFare(int trainId, String src, String dest, String classCode, String date) throws IllegalArgumentException {
         LocalDate reqDate = LocalDate.parse(date);
         trainJourneyRepository.getTrainJourneyByTrainAndDate(
                         trainRepository.getTrainByNumber(trainId).orElseThrow(() ->
@@ -162,11 +161,10 @@ public class TrainService {
                 trainRepository.getTrainByNumber(trainId).orElseThrow()
         ).orElseThrow(() -> new IllegalArgumentException("This train does not appear on that station")).getDistanceFromSrc();
         double distance = destDist - srcDist;
-        double fare = CLASS.valueOf(classCode.toUpperCase()).getFare_per_km() * distance;
-        return fare;
+        return CLASS.valueOf(classCode.toUpperCase()).getFare_per_km() * distance;
     }
 
-    public Pair<SEAT_STATUS, Integer> getAvailability(int trainId, String className, String date) throws Exception {
+    public Pair<SEAT_STATUS, Integer> getAvailability(int trainId, String className, String date) throws IllegalArgumentException {
         LocalDate reqDate = LocalDate.parse(date);
         TrainJourney journey = trainJourneyRepository.getTrainJourneyByTrainAndDate(
                 trainRepository.getTrainByNumber(trainId).orElseThrow(() ->

@@ -25,7 +25,6 @@ public class BookingService {
     private final TrainRepository trainRepository;
     private final StationRepository stationRepository;
     private final UserRepository userRepository;
-    private final TrainRouteRepository trainRouteRepository;
     private final PaymentRepository paymentRepository;
     private final TrainService trainService;
     private final TrainOfferedClassesRepository trainOfferedClassesRepository;
