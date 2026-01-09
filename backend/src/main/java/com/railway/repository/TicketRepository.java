@@ -18,7 +18,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     Long countConfirmedSeats(@Param("journey") TrainJourney journey, @Param("classCode") CLASS classCode);
 
     // Find the highest seat number assigned for this journey and class
-    @Query("SELECT MAX(bp.seatNumber) FROM BookingPassenger bp " +
+    @Query("SELECT COALESCE(MAX(bp.statusNumber), 0) FROM BookingPassenger bp " +
             "JOIN bp.ticket t " +
             "WHERE t.trainJourney = :journey " +
             "AND t.classCode = :classCode")

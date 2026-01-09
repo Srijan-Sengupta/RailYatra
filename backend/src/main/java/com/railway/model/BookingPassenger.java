@@ -24,6 +24,8 @@ public class BookingPassenger implements Serializable {
     private String gender;
     private String idType;
     private int seatNumber;
+    private String coach;
+    private Integer statusNumber;
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_status",nullable = false)
     private BOOKING_STATUS bookingStatus;

@@ -1,6 +1,5 @@
 package com.railway.model;
 
-import com.railway.utils.BOOKING_STATUS;
 import com.railway.utils.CLASS;
 import com.railway.utils.PNRGenerated;
 import jakarta.persistence.*;
@@ -30,14 +29,10 @@ public class Ticket implements Serializable {
     @Temporal(TemporalType.TIMESTAMP)
     @CreationTimestamp
     private LocalDateTime createTime;
-    @Enumerated(EnumType.STRING)
-    private BOOKING_STATUS bookingStatus;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "class_code")
     private CLASS classCode;
-    private String coach;
-    private Integer statusNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "source_station", referencedColumnName = "code", nullable = false)

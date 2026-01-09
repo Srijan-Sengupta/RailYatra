@@ -9,15 +9,15 @@ import com.railway.repository.TrainJourneyRepository;
 import com.railway.repository.TrainRepository;
 import com.railway.repository.TrainRouteRepository;
 import com.railway.service.TrainService;
-import com.railway.utils.CLASS;
+import com.railway.utils.SEAT_STATUS;
 import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.util.Pair;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -62,40 +62,35 @@ public class TrainController {
     @GetMapping("/fare")
     public ResponseEntity<ApiResponse> calculateFare(@RequestParam int trainId, @RequestParam String src, @RequestParam String dest, @RequestParam String classCode,@RequestParam @Nullable String date){
         try{
-            LocalDate reqDate;
-            if(date == null)
-                reqDate = LocalDate.now();
-            else
-                reqDate = LocalDate.parse(date);
-            if(!trainJourneyRepository.existsByTrainAndDate(trainRepository.getTrainByNumber(trainId).orElseThrow(), reqDate))
-                return ResponseEntity.badRequest().body(ApiResponse.builder().message("No such train journey exists").build());
-
-            double srcDist = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(
-                    stationRepository.findByCode(src).orElseThrow(),
-                    trainRepository.getTrainByNumber(trainId).orElseThrow()
-            ).orElseThrow().getDistanceFromSrc();
-            double destDist = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(
-                    stationRepository.findByCode(dest).orElseThrow(),
-                    trainRepository.getTrainByNumber(trainId).orElseThrow()
-            ).orElseThrow().getDistanceFromSrc();
-            double distance = destDist-srcDist;
-            double fare = CLASS.valueOf(classCode.toUpperCase()).getFare_per_km() * distance;
+            if (date == null) {
+                date = LocalDate.now().toString();
+            }
+            double fare = trainService.calculateFare(trainId, src, dest, classCode, date);
 
             return ResponseEntity.ok(ApiResponse.builder()
                     .data(fare)
                     .build()
             );
-        }catch (NoSuchElementException e){
+        } catch (Exception e) {
             return ResponseEntity.badRequest().body(
-                    ApiResponse.builder().message(e.getMessage() + " code not found").build()
+                    ApiResponse.builder().message(e.getMessage()).build()
             );
-        }catch (IllegalArgumentException e){
-            return ResponseEntity.badRequest().body(
-                    ApiResponse.builder().message("Class not found").build()
+        }
+    }
+
+    @GetMapping("/class-status")
+    public ResponseEntity<ApiResponse> calculateClassStatus(@RequestParam int trainId, @RequestParam String className, @RequestParam @Nullable String date) {
+        try {
+            if (date == null) {
+                date = LocalDate.now().toString();
+            }
+            Pair<SEAT_STATUS, Integer> availability = trainService.getAvailability(trainId, className, date);
+            return ResponseEntity.ok(
+                    ApiResponse.builder().data(availability.getFirst().name() + "-" + availability.getSecond()).build()
             );
-        }catch (DateTimeParseException e){
+        } catch (Exception e) {
             return ResponseEntity.badRequest().body(
-                    ApiResponse.builder().message(e.getMessage() + " date is not valid").build()
+                    ApiResponse.builder().message(e.getMessage()).build()
             );
         }
     }
