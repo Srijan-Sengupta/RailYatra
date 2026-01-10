@@ -1,5 +1,6 @@
 package com.railway.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,5 +19,6 @@ public class Station {
     private String code;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "station")
+    @JsonIgnore
     private List<TrainRoute> trainRoutes;
 }

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -145,8 +146,12 @@ public class BookingService {
         return ticketRepository.findTicketsByBookingUser(user).stream().map(Ticket::getPnrNumber).toList();
     }
 
-    public Ticket getTicket(Authentication auth, Long pnrNumber) {
+    public Optional<Ticket> getTicket(Authentication auth, Long pnrNumber) {
         Users user = (Users) auth.getPrincipal();
         return ticketRepository.findTicketsByBookingUserAndPnrNumber(user, pnrNumber);
+    }
+
+    public Optional<Ticket> getTicket(Long pnrNumber) {
+        return ticketRepository.getTicketByPnrNumber(pnrNumber);
     }
 }

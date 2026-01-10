@@ -1,11 +1,25 @@
 package com.railway.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.annotation.Nullable;
+import lombok.Builder;
 import lombok.Data;
 
 @Data
+@Builder
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class PassengerDetails {
     private String name;
     private Integer age;
     private String gender;
     private String idType;
+
+    // for response only
+
+    @Nullable
+    private String status;
+    @Nullable
+    private String coachName;
+    @Nullable
+    private Integer statusNumber; // Seat number if CONFIRMED or else  WAITING number
 }

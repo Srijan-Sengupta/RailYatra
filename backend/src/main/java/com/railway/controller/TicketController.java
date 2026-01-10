@@ -1,12 +1,17 @@
 package com.railway.controller;
 
-import com.railway.dto.ApiResponse;
+import com.railway.dto.*;
+import com.railway.model.Ticket;
+import com.railway.repository.TrainRouteRepository;
 import com.railway.service.BookingService;
+import com.railway.service.TrainService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -16,6 +21,8 @@ import java.util.List;
 @RequestMapping("/api/tickets")
 public class TicketController {
     private final BookingService bookingService;
+    private final TrainService trainService;
+    private final TrainRouteRepository trainRouteRepository;
 
     @GetMapping
     public ResponseEntity<ApiResponse> getAllTickets(Authentication auth) {
@@ -25,13 +32,70 @@ public class TicketController {
         return ResponseEntity.ok(ApiResponse.builder().message("No Bookings Found").data(null).build());
     }
 
-//    @GetMapping
-//    public ResponseEntity<ApiResponse> downloadTicket(Authentication auth, @RequestParam Long pnrNumber) {
-//        return ResponseEntity.ok()
-//    }
-//
-//    @GetMapping("/status")
-//    public ResponseEntity<ApiResponse> getTicketStatus(@RequestParam Long pnrNumber) {
-//
-//    }
+    @PreAuthorize("hasAnyRole(T(com.railway.utils.ROLE).PASSENGER, T(com.railway.utils.ROLE).AGENT)")
+    @GetMapping("/download")
+    public ResponseEntity<ApiResponse> downloadTicket(Authentication auth, @RequestParam Long pnrNumber) {
+        try {
+            Ticket ticketEntity = bookingService.getTicket(auth, pnrNumber).orElseThrow(
+                    () -> new Exception("Incorrect PNR Number or You are not authorized to download ticket")
+            );
+            TicketDTO ticket = TicketDTO.builder()
+                    .pnr(pnrNumber)
+                    .boardingDate(trainService.calculateDate(ticketEntity.getTrainJourney().getTrain(), ticketEntity.getSourceStation(), ticketEntity.getTrainJourney().getDate()))
+                    .train(TrainDTO.makeTrainDTO(ticketEntity.getTrainJourney().getTrain()))
+                    .from(TrainRouteDTO.makeTrainRouteDTO(trainRouteRepository.getTrainRouteByStationAndAppearingTrain(ticketEntity.getSourceStation(), ticketEntity.getTrainJourney().getTrain()).orElseThrow(() -> new IllegalArgumentException("The train does not exist for the station"))))
+                    .to(TrainRouteDTO.makeTrainRouteDTO(trainRouteRepository.getTrainRouteByStationAndAppearingTrain(ticketEntity.getDestStation(), ticketEntity.getTrainJourney().getTrain()).orElseThrow(() -> new IllegalArgumentException("The train does not exist for the station"))))
+                    .fareAmount(ticketEntity.getFareAmount())
+                    .bookingTime(ticketEntity.getCreateTime())
+                    .classCode(ticketEntity.getClassCode().name())
+                    .passengerDetails(
+                            ticketEntity.getBookingPassenger().stream().map(
+                                    bookingPassenger -> PassengerDetails.builder()
+                                            .name(bookingPassenger.getName())
+                                            .age(bookingPassenger.getAge())
+                                            .gender(bookingPassenger.getGender())
+                                            .idType(bookingPassenger.getIdType())
+                                            .status(bookingPassenger.getBookingStatus().name())
+                                            .coachName(bookingPassenger.getCoach())
+                                            .statusNumber(bookingPassenger.getSeatNumber())
+                                            .build()
+                            ).toList()
+                    )
+                    .build();
+            return ResponseEntity.ok(ApiResponse.builder().data(ticket).build());
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.builder().message(e.getMessage()).build());
+        }
+    }
+
+    @GetMapping("/status")
+    public ResponseEntity<ApiResponse> getTicketStatus(@RequestParam Long pnrNumber) {
+        try {
+            Ticket ticketEntity = bookingService.getTicket(pnrNumber).orElseThrow(
+                    () -> new IllegalArgumentException("Incorrect PNR Number")
+            );
+            TicketDTO ticket = TicketDTO.builder()
+                    .pnr(pnrNumber)
+                    .boardingDate(trainService.calculateDate(ticketEntity.getTrainJourney().getTrain(), ticketEntity.getSourceStation(), ticketEntity.getTrainJourney().getDate()))
+                    .train(TrainDTO.makeTrainDTO(ticketEntity.getTrainJourney().getTrain()))
+                    .from(TrainRouteDTO.makeTrainRouteDTO(trainRouteRepository.getTrainRouteByStationAndAppearingTrain(ticketEntity.getSourceStation(), ticketEntity.getTrainJourney().getTrain()).orElseThrow(() -> new IllegalArgumentException("The train does not exist for the station"))))
+                    .to(TrainRouteDTO.makeTrainRouteDTO(trainRouteRepository.getTrainRouteByStationAndAppearingTrain(ticketEntity.getDestStation(), ticketEntity.getTrainJourney().getTrain()).orElseThrow(() -> new IllegalArgumentException("The train does not exist for the station"))))
+                    .classCode(ticketEntity.getClassCode().name())
+                    .passengerDetails(
+                            ticketEntity.getBookingPassenger().stream().map(
+                                    bookingPassenger -> PassengerDetails.builder()
+                                            .age(bookingPassenger.getAge())
+                                            .gender(bookingPassenger.getGender())
+                                            .status(bookingPassenger.getBookingStatus().name())
+                                            .coachName(bookingPassenger.getCoach())
+                                            .statusNumber(bookingPassenger.getSeatNumber())
+                                            .build()
+                            ).toList()
+                    )
+                    .build();
+            return ResponseEntity.ok(ApiResponse.builder().data(ticket).build());
+        } catch (Exception e) {
+            return ResponseEntity.ok(ApiResponse.builder().message(e.getMessage()).build());
+        }
+    }
 }
