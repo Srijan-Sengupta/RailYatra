@@ -80,6 +80,7 @@ public class TicketController {
                     .train(TrainDTO.makeTrainDTO(ticketEntity.getTrainJourney().getTrain()))
                     .from(TrainRouteDTO.makeTrainRouteDTO(trainRouteRepository.getTrainRouteByStationAndAppearingTrain(ticketEntity.getSourceStation(), ticketEntity.getTrainJourney().getTrain()).orElseThrow(() -> new IllegalArgumentException("The train does not exist for the station"))))
                     .to(TrainRouteDTO.makeTrainRouteDTO(trainRouteRepository.getTrainRouteByStationAndAppearingTrain(ticketEntity.getDestStation(), ticketEntity.getTrainJourney().getTrain()).orElseThrow(() -> new IllegalArgumentException("The train does not exist for the station"))))
+                    .fareAmount(ticketEntity.getFareAmount())
                     .classCode(ticketEntity.getClassCode().name())
                     .passengerDetails(
                             ticketEntity.getBookingPassenger().stream().map(
