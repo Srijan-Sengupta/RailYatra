@@ -23,12 +23,12 @@ public class TrainRouteDTO implements Serializable {
 
     public static TrainRouteDTO makeTrainRouteDTO(TrainRoute trainRoute) {
         TrainRouteDTO trainRouteDTO = new TrainRouteDTO();
-           trainRouteDTO.order = trainRoute.getStationOrder();
-            trainRouteDTO.departureTime = trainRoute.getDepartureTime()==null?"":trainRoute.getDepartureTime().toString();
-            trainRouteDTO.arrivalTime = trainRoute.getArrivalTime()==null?"":trainRoute.getArrivalTime().toString();
-            trainRouteDTO.distanceFromSource = trainRoute.getDistanceFromSrc();
-            trainRouteDTO.stationCode = trainRoute.getStation().getCode();
-            trainRouteDTO.day = trainRoute.getDay();
+        trainRouteDTO.order = trainRoute.getStationOrder();
+        trainRouteDTO.departureTime = trainRoute.getDepartureTime() == null ? "" : trainRoute.getDepartureTime().toString();
+        trainRouteDTO.arrivalTime = trainRoute.getArrivalTime() == null ? "" : trainRoute.getArrivalTime().toString();
+        trainRouteDTO.distanceFromSource = trainRoute.getDistanceFromSrc();
+        trainRouteDTO.stationCode = trainRoute.getStation().getCode();
+        trainRouteDTO.day = trainRoute.getDay();
         trainRouteDTO.stationName = trainRoute.getStation().getName();
             return trainRouteDTO;
     }
