@@ -9,6 +9,9 @@ import lombok.Data;
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class PassengerDetails {
+    // for request only
+    @Nullable
+    private String bookingPassengerID;
     private String name;
     private Integer age;
     private String gender;

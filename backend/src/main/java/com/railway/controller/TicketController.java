@@ -9,10 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -29,7 +26,7 @@ public class TicketController {
         List<Long> pnrs = bookingService.listMyTickets(auth);
         if (!pnrs.isEmpty())
             return ResponseEntity.ok(ApiResponse.builder().data(pnrs).build());
-        return ResponseEntity.ok(ApiResponse.builder().message("No Bookings Found").data(null).build());
+        return ResponseEntity.badRequest().body(ApiResponse.builder().message("No Bookings Found").data(null).build());
     }
 
     @PreAuthorize("hasAnyRole(T(com.railway.utils.ROLE).PASSENGER, T(com.railway.utils.ROLE).AGENT)")
@@ -64,7 +61,7 @@ public class TicketController {
                     .build();
             return ResponseEntity.ok(ApiResponse.builder().data(ticket).build());
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.builder().message(e.getMessage()).build());
+            return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
         }
     }
 
@@ -96,7 +93,43 @@ public class TicketController {
                     .build();
             return ResponseEntity.ok(ApiResponse.builder().data(ticket).build());
         } catch (Exception e) {
-            return ResponseEntity.ok(ApiResponse.builder().message(e.getMessage()).build());
+            return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
+        }
+    }
+
+    @GetMapping("/passenegers")
+    public ResponseEntity<ApiResponse> getPassengers(Authentication auth, @RequestParam Long pnrNumber) {
+        try {
+            Ticket ticketEntity = bookingService.getTicket(auth, pnrNumber).orElseThrow(() -> new IllegalArgumentException("Incorrect PNR Number"));
+            return ResponseEntity.ok(
+                    ApiResponse.builder()
+                            .data(
+                                    ticketEntity.getBookingPassenger().stream().map(
+                                            bookingPassenger ->
+                                                    PassengerDetails.builder().bookingPassengerID(bookingPassenger.getId())
+                                                            .name(bookingPassenger.getName())
+                                                            .age(bookingPassenger.getAge())
+                                                            .gender(bookingPassenger.getGender())
+                                                            .build()
+                                    ).toList()
+                            )
+                            .build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
+        }
+    }
+
+    @DeleteMapping("/cancel")
+    public ResponseEntity<ApiResponse> cancelTicket(Authentication auth, @RequestBody TicketDTO ticketDTO) {
+        try {
+            bookingService.cancelTicket(
+                    auth,
+                    ticketDTO.getPnr(),
+                    ticketDTO.getPassengerDetails().stream().map(PassengerDetails::getBookingPassengerID).toList()
+            );
+            return ResponseEntity.ok(ApiResponse.builder().message("Ticket Cancelled").build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
         }
     }
 }

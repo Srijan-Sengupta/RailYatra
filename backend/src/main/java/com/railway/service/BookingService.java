@@ -31,6 +31,7 @@ public class BookingService {
     private final TrainService trainService;
     private final TrainOfferedClassesRepository trainOfferedClassesRepository;
     private final VacantSeatsRepository vacantSeatsRepository;
+    private final BookingPassengerRepository bookingPassengerRepository;
 
     @Transactional
     public Long bookTicket(BookingRequest request) throws Exception {
@@ -153,5 +154,39 @@ public class BookingService {
 
     public Optional<Ticket> getTicket(Long pnrNumber) {
         return ticketRepository.getTicketByPnrNumber(pnrNumber);
+    }
+
+    public void cancelTicket(Authentication auth, Long pnr, List<String> bookingPassengerID) throws Exception {
+        Users user = (Users) auth.getPrincipal();
+        Ticket ticket = ticketRepository.findTicketsByBookingUserAndPnrNumber(user, pnr)
+                .orElseThrow(() -> new IllegalArgumentException("No such ticket found for the user"));
+
+        List<BookingPassenger> passengersToCancel = ticket.getBookingPassenger().stream()
+                .filter(bp -> bookingPassengerID.contains(bp.getId()))
+                .toList();
+
+        if (passengersToCancel.isEmpty()) {
+            throw new Exception("No passengers found with the provided IDs for this ticket.");
+        }
+
+        for (BookingPassenger passenger : passengersToCancel) {
+            if (passenger.getBookingStatus() == BOOKING_STATUS.CANCELLED) {
+                throw new Exception("Passenger " + passenger.getName() + " is already cancelled.");
+            }
+            passenger.setBookingStatus(BOOKING_STATUS.CANCELLED);
+            VacantSeats vacantSeat = new VacantSeats();
+            vacantSeat.setTrainJourney(ticket.getTrainJourney());
+            vacantSeat.setClassCode(ticket.getClassCode());
+            vacantSeat.setSeatNumber(passenger.getStatusNumber());
+            vacantSeat.setCoachName(passenger.getCoach());
+            if (!passenger.getBookingStatus().equals(BOOKING_STATUS.WAITING))
+                vacantSeat.setSequenceNumber(passenger.getStatusNumber());
+            vacantSeatsRepository.save(vacantSeat);
+        }
+
+        ticket.setTotalBooked(ticket.getTotalBooked() - passengersToCancel.size());
+        ticketRepository.save(ticket);
+
+        bookingPassengerRepository.
     }
 }
