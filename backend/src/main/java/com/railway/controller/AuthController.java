@@ -7,7 +7,10 @@ import com.railway.utils.ROLE;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -15,13 +18,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final AuthService authService;
 
-    @PostMapping("/register")
+    @PostMapping(value = "/register", produces = "application/json")
     public ResponseEntity<String> register(@RequestBody PassengerRegisterRequest registerRequest){
         if(registerRequest.getRole().equals(ROLE.PASSENGER.toString()))
             return authService.registerPassenger(registerRequest);
         return ResponseEntity.badRequest().body("TODO");
     }
-    @PostMapping("/login")
+
+    @PostMapping(value = "/login", produces = "application/json")
     public ResponseEntity<String> login(@RequestBody LoginRequest request){
         if(request.getRole().equals(ROLE.PASSENGER.toString())
                 || request.getRole().equals(ROLE.ADMIN.toString())

@@ -135,21 +135,13 @@ public class TrainService {
                 .filter(
                         train -> trainRouteRepository.getTrainRouteByStationAndAppearingTrain(source, train).orElseThrow().getStationOrder()<trainRouteRepository.getTrainRouteByStationAndAppearingTrain(destination, train).orElseThrow().getStationOrder()
                 ).toList();
-
         return filteredTrains
                 .stream().filter(
-                        train -> date.equals(train.getSchedule()) ||
-                                (train.getWeekMask() & (int)Math.pow(2, 7-date.getDayOfWeek().getValue())) != 0
+                        train -> calculateDate(train, source, date).equals(train.getSchedule()) || (train.getWeekMask() & (int) Math.pow(2, 7 - calculateDate(train, source, date).getDayOfWeek().getValue())) != 0
                 ).toList();
     }
 
     public double calculateFare(int trainId, String src, String dest, String classCode, String date) throws IllegalArgumentException {
-        LocalDate reqDate = LocalDate.parse(date);
-        trainJourneyRepository.getTrainJourneyByTrainAndDate(
-                        trainRepository.getTrainByNumber(trainId).orElseThrow(() ->
-                                new IllegalArgumentException("No such train exists")), reqDate)
-                .orElseThrow(() -> new IllegalArgumentException("No such train exists on that date"));
-
         double srcDist = trainRouteRepository.getTrainRouteByStationAndAppearingTrain(
                 stationRepository.findByCode(src).orElseThrow(() ->
                         new IllegalArgumentException("No such Station exists")),
@@ -186,5 +178,14 @@ public class TrainService {
         long availableSeats = totalSeats + canceledSeats - bookedSeats;
 
         return Pair.of(availableSeats < 0 ? SEAT_STATUS.WAITING : SEAT_STATUS.AVAILABLE, (int) Math.abs(availableSeats));
+    }
+
+    public LocalDate calculateDate(Train train, Station src, LocalDate date) throws IllegalArgumentException {
+        int offset = trainRouteRepository
+                .getTrainRouteByStationAndAppearingTrain(src, train)
+                .orElseThrow(() -> new IllegalArgumentException("Train does not appear on this station"))
+                .getDay() - 1;
+        return date.minusDays(offset);
+
     }
 }

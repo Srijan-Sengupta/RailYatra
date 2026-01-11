@@ -11,10 +11,12 @@ import com.railway.utils.SEAT_STATUS;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.util.Pair;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -67,7 +69,7 @@ public class BookingService {
             passenger.setBookingStatus(seats.get(i).getFirst().equals(SEAT_STATUS.AVAILABLE) ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.WAITING);
             passenger.setName(request.getPassengers().get(i).getName());
             passenger.setGender(request.getPassengers().get(i).getGender());
-            passenger.setSeatNumber(seats.get(i).getSecond() % c.getSeats());
+            passenger.setSeatNumber(c.findSeatNumber(seats.get(i).getSecond()));
             passenger.setCoach(c.find_coach(seats.get(i).getSecond()));
             passenger.setStatusNumber(seats.get(i).getSecond());
             passenger.setIdType(request.getPassengers().get(i).getIdType());
@@ -137,5 +139,19 @@ public class BookingService {
                 vacantSeatsRepository.delete(seat);
             }
         }
+    }
+
+    public List<Long> listMyTickets(Authentication auth) {
+        Users user = (Users) auth.getPrincipal();
+        return ticketRepository.findTicketsByBookingUser(user).stream().map(Ticket::getPnrNumber).toList();
+    }
+
+    public Optional<Ticket> getTicket(Authentication auth, Long pnrNumber) {
+        Users user = (Users) auth.getPrincipal();
+        return ticketRepository.findTicketsByBookingUserAndPnrNumber(user, pnrNumber);
+    }
+
+    public Optional<Ticket> getTicket(Long pnrNumber) {
+        return ticketRepository.getTicketByPnrNumber(pnrNumber);
     }
 }

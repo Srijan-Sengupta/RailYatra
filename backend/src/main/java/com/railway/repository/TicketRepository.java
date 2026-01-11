@@ -2,10 +2,14 @@ package com.railway.repository;
 
 import com.railway.model.Ticket;
 import com.railway.model.TrainJourney;
+import com.railway.model.Users;
 import com.railway.utils.CLASS;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
@@ -23,4 +27,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             "WHERE t.trainJourney = :journey " +
             "AND t.classCode = :classCode")
     Integer findMaxSeatNumber(@Param("journey") TrainJourney journey, @Param("classCode") CLASS classCode);
+
+    List<Ticket> findTicketsByBookingUser(Users bookingUser);
+
+    Optional<Ticket> findTicketsByBookingUserAndPnrNumber(Users bookingUser, Long pnrNumber);
+
+    Optional<Ticket> getTicketByPnrNumber(Long pnrNumber);
 }
