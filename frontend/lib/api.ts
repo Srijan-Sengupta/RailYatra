@@ -130,10 +130,44 @@ export const authAPI = {
 
 // Booking API calls
 export const bookingAPI = {
-  // Search trains
   searchTrains: async (source: string, destination: string, date: string) => {
     const response = await fetchWithAuth(`/trains/search?source=${source}&destination=${destination}&date=${date}`)
-    return response.json()
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.trains || [], // Extract trains array from wrapper
+    }
+  },
+
+  getClassStatus: async (trainId: string, className: string, journeyDate: string) => {
+    const response = await fetchWithAuth(
+      `/trains/class-status?trainId=${trainId}&className=${className}&date=${journeyDate}`,
+    )
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data, // Extract status from data field
+    }
+  },
+
+  getClassFare: async (sourceCode: string, destCode: string, className: string, journeyDate: string) => {
+    const response = await fetchWithAuth(
+      `/trains/class-fare?source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
+    )
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data, // Extract fare from data field
+    }
   },
 
   // Book ticket
@@ -153,9 +187,16 @@ export const bookingAPI = {
   },
 
   // Get PNR status
-  getPNRStatus: async (pnr: string) => {
-    const response = await fetchWithAuth(`/bookings/pnr/${pnr}`)
-    return response.json()
+  getPNRStatus: async (pnrNumber: string) => {
+    const response = await fetchWithAuth(`/tickets/status?pnrNumber=${pnrNumber}`)
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data,
+    }
   },
 
   // Cancel ticket
@@ -171,6 +212,30 @@ export const bookingAPI = {
   getUserBookings: async () => {
     const response = await fetchWithAuth("/bookings/user")
     return response.json()
+  },
+
+  getUserTickets: async () => {
+    const response = await fetchWithAuth("/tickets")
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data, // Array of PNR numbers
+    }
+  },
+
+  getTicketDetails: async (pnrNumber: string) => {
+    const response = await fetchWithAuth(`/tickets/download?pnrNumber=${pnrNumber}`)
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data,
+    }
   },
 }
 
@@ -194,7 +259,6 @@ export const trainAPI = {
       success: response.ok,
       status: response.status,
       message: data.message,
-      data: data,
     }
   },
 
