@@ -156,9 +156,9 @@ export const bookingAPI = {
     }
   },
 
-  getClassFare: async (sourceCode: string, destCode: string, className: string, journeyDate: string) => {
+  getClassFare: async (trainId: string, sourceCode: string, destCode: string, className: string, journeyDate: string) => {
     const response = await fetchWithAuth(
-      `/trains/class-fare?source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
+      `/trains/class-fare?trainId=${trainId}source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
     )
     const data = await response.json()
 
@@ -172,7 +172,7 @@ export const bookingAPI = {
 
   // Book ticket
   bookTicket: async (bookingData: any) => {
-    const response = await fetchWithAuth("/bookings", {
+    const response = await fetchWithAuth("/booking", {
       method: "POST",
       body: JSON.stringify(bookingData),
     })

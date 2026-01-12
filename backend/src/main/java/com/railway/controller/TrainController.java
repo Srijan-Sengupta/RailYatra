@@ -31,12 +31,12 @@ public class TrainController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<TrainSearchResponse> searchTrain(@RequestParam String src, @RequestParam String dest, @RequestParam @Nullable LocalDate date){
+    public ResponseEntity<TrainSearchResponse> searchTrain(@RequestParam String source, @RequestParam String destination, @RequestParam @Nullable LocalDate date){
         if(date == null){
             date = LocalDate.now();
         }
         try {
-            List<Train> trains = trainService.search(src, dest, date);
+            List<Train> trains = trainService.search(source, destination, date);
             return ResponseEntity.ok(TrainSearchResponse
                     .builder()
                     .trains(trains.stream().map(TrainDTO::makeTrainDTO).toList())
@@ -51,13 +51,13 @@ public class TrainController {
             );
         }
     }
-    @GetMapping("/fare")
-    public ResponseEntity<ApiResponse> calculateFare(@RequestParam int trainId, @RequestParam String src, @RequestParam String dest, @RequestParam String classCode,@RequestParam @Nullable String date){
+    @GetMapping("/class-fare")
+    public ResponseEntity<ApiResponse> calculateFare(@RequestParam int trainId, @RequestParam String source, @RequestParam String destination, @RequestParam String className, @RequestParam @Nullable String date){
         try{
             if (date == null) {
                 date = LocalDate.now().toString();
             }
-            double fare = trainService.calculateFare(trainId, src, dest, classCode, date);
+            double fare = trainService.calculateFare(trainId, source, destination, className, date);
 
             return ResponseEntity.ok(ApiResponse.builder()
                     .data(fare)

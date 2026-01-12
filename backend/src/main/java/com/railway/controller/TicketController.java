@@ -100,7 +100,7 @@ public class TicketController {
         }
     }
 
-    @GetMapping("/passenegers")
+    @GetMapping("/passengers")
     public ResponseEntity<ApiResponse> getPassengers(Authentication auth, @RequestParam Long pnrNumber) {
         try {
             Ticket ticketEntity = bookingService.getTicket(auth, pnrNumber).orElseThrow(() -> new IllegalArgumentException("Incorrect PNR Number"));

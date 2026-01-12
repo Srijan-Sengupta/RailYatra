@@ -217,5 +217,16 @@ public class BookingService {
                 }
             }
         }
+
+        double fareDeductionRate = trainService.calculateFare(
+                ticket.getTrainJourney().getTrain().getNumber(),
+                ticket.getSourceStation().getCode(),
+                ticket.getDestStation().getCode(),
+                ticket.getClassCode().name(),
+                ticket.getTrainJourney().getDate().toString()
+        );
+
+        ticket.setFareAmount(ticket.getFareAmount() - 0.45*fareDeductionRate*passengersToCancel.size());
+        ticketRepository.save(ticket);
     }
 }
