@@ -172,7 +172,7 @@ export const bookingAPI = {
 
   // Book ticket
   bookTicket: async (bookingData: any) => {
-    const response = await fetchWithAuth("/bookings", {
+    const response = await fetchWithAuth("/booking", {
       method: "POST",
       body: JSON.stringify(bookingData),
     })

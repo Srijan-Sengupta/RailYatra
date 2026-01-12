@@ -7,6 +7,9 @@ services:
       POSTGRES_USER: ${POSTGRES_U}
       POSTGRES_PASSWORD: ${POSTGRES_P}
       POSTGRES_DB: railway_db
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     env_file:
       - .env
     networks:
@@ -37,3 +40,5 @@ services:
       - .env
     restart: always
 networks: { railyatra_net }
+volumes:
+  postgres_data:
