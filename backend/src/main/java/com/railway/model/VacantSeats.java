@@ -1,7 +1,6 @@
 package com.railway.model;
 
 import com.railway.utils.CLASS;
-import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,8 +18,6 @@ public class VacantSeats {
 
     private Integer seatNumber;
     private String coachName;
-    @Nullable
-    private Integer sequenceNumber; // NOTE: only if required...
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "journey")

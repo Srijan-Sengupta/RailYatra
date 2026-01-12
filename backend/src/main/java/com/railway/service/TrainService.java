@@ -32,6 +32,7 @@ public class TrainService {
     private final VacantSeatsRepository vacantSeatsRepository;
     private final TrainOfferedClassesRepository trainOfferedClassesRepository;
     private final TicketRepository ticketRepository;
+    private final BookingPassengerRepository bookingPassengerRepository;
 
     public ResponseEntity<String> addTrain(TrainDTO trainDTO){
         if(
@@ -174,8 +175,8 @@ public class TrainService {
                 .countByTrainJourneyAndClassCode(journey, CLASS.valueOf(className.toUpperCase()));
 
         long bookedSeats = ticketRepository.countConfirmedSeats(journey, CLASS.valueOf(className));
-
-        long availableSeats = totalSeats + canceledSeats - bookedSeats;
+        long waitingListedSeats = bookingPassengerRepository.getWaitingQueue(journey, CLASS.valueOf(className)).size();
+        long availableSeats = totalSeats + canceledSeats - bookedSeats - waitingListedSeats;
 
         return Pair.of(availableSeats < 0 ? SEAT_STATUS.WAITING : SEAT_STATUS.AVAILABLE, (int) Math.abs(availableSeats));
     }
