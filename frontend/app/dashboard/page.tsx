@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { getUser } from "@/lib/auth"
 import PassengerDashboard from "@/components/dashboards/PassengerDashboard"
 import AgentDashboard from "@/components/dashboards/AgentDashboard"
@@ -10,13 +11,18 @@ import AdminDashboard from "@/components/dashboards/AdminDashboard"
 
 export default function DashboardPage() {
   const [userRole, setUserRole] = useState<string>("passenger")
+  const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
 
   useEffect(() => {
     const user = getUser()
-    if (user) {
-      setUserRole(user.role)
+    if (!user) {
+      router.push("/")
+      return
     }
-  }, [])
+    setUserRole(user.role)
+    setIsLoading(false)
+  }, [router])
 
   const renderDashboard = () => {
     const normalizedRole = userRole.toLowerCase()
@@ -35,6 +41,10 @@ export default function DashboardPage() {
       default:
         return <PassengerDashboard />
     }
+  }
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>
   }
 
   return <>{renderDashboard()}</>
