@@ -16,4 +16,6 @@ public interface BookingPassengerRepository extends JpaRepository<BookingPasseng
             "AND t.classCode = :classCode " +
             "AND bp.bookingStatus = 'WAITING'")
     List<BookingPassenger> getWaitingQueue(@Param("journey") TrainJourney trainJourney, @Param("classCode") CLASS classCode);
+
+    List<BookingPassenger> findBookingPassengersByTicket_TrainJourney(TrainJourney ticketTrainJourney);
 }

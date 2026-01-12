@@ -4,6 +4,7 @@ import com.railway.dto.ApiResponse;
 import com.railway.dto.TrainDTO;
 import com.railway.dto.TrainSearchResponse;
 import com.railway.model.Train;
+import com.railway.repository.TrainRepository;
 import com.railway.service.TrainService;
 import com.railway.utils.SEAT_STATUS;
 import jakarta.annotation.Nullable;
@@ -23,6 +24,7 @@ import java.util.NoSuchElementException;
 @RequiredArgsConstructor
 public class TrainController {
     private final TrainService trainService;
+    private final TrainRepository trainRepository;
 
     @PreAuthorize("hasAnyRole(T(com.railway.utils.ROLE).ADMIN, T(com.railway.utils.ROLE).RAILWAY_STAFF)")
     @PostMapping
@@ -84,6 +86,20 @@ public class TrainController {
             return ResponseEntity.badRequest().body(
                     ApiResponse.builder().message(e.getMessage()).build()
             );
+        }
+    }
+
+    @PreAuthorize("hasAnyRole(T(com.railway.utils.ROLE).ADMIN, T(com.railway.utils.ROLE).RAILWAY_STAFF)")
+    @DeleteMapping("/cancel")
+    public ResponseEntity<ApiResponse> cancelTrain(@RequestParam int trainId, @RequestParam @Nullable LocalDate date, @RequestParam String reason) {
+        try {
+            if (date == null) {
+                date = LocalDate.now();
+            }
+            trainService.cancelTrain(trainRepository.getTrainByNumber(trainId).orElseThrow(() -> new IllegalArgumentException("No such train exists")), date, reason);
+            return ResponseEntity.ok(ApiResponse.builder().message("Train Cancelled").build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
         }
     }
 }
