@@ -25,8 +25,19 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @Query("SELECT COALESCE(MAX(bp.statusNumber), 0) FROM BookingPassenger bp " +
             "JOIN bp.ticket t " +
             "WHERE t.trainJourney = :journey " +
-            "AND t.classCode = :classCode")
+            "AND t.classCode = :classCode " +
+            "AND bp.bookingStatus = 'CONFIRMED' "
+    )
     Integer findMaxSeatNumber(@Param("journey") TrainJourney journey, @Param("classCode") CLASS classCode);
+
+    // Find the highest waiting status number for this journey and class
+    @Query("SELECT COALESCE(MAX(bp.statusNumber), 0) FROM BookingPassenger bp " +
+            "JOIN bp.ticket t " +
+            "WHERE t.trainJourney = :journey " +
+            "AND t.classCode = :classCode " +
+            "AND bp.bookingStatus = 'WAITING' "
+    )
+    Integer findMaxWaitingStatusNumber(@Param("journey") TrainJourney journey, @Param("classCode") CLASS classCode);
 
     List<Ticket> findTicketsByBookingUser(Users bookingUser);
 

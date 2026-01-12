@@ -5,6 +5,7 @@ import com.railway.model.Ticket;
 import com.railway.repository.TrainRouteRepository;
 import com.railway.service.BookingService;
 import com.railway.service.TrainService;
+import com.railway.utils.BOOKING_STATUS;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,7 +47,9 @@ public class TicketController {
                     .bookingTime(ticketEntity.getCreateTime())
                     .classCode(ticketEntity.getClassCode().name())
                     .passengerDetails(
-                            ticketEntity.getBookingPassenger().stream().map(
+                            ticketEntity.getBookingPassenger().stream()
+                                    .filter(bookingPassenger -> !bookingPassenger.getBookingStatus().equals(BOOKING_STATUS.CANCELLED))
+                                    .map(
                                     bookingPassenger -> PassengerDetails.builder()
                                             .name(bookingPassenger.getName())
                                             .age(bookingPassenger.getAge())
@@ -54,7 +57,7 @@ public class TicketController {
                                             .idType(bookingPassenger.getIdType())
                                             .status(bookingPassenger.getBookingStatus().name())
                                             .coachName(bookingPassenger.getCoach())
-                                            .statusNumber(bookingPassenger.getSeatNumber())
+                                            .statusNumber(bookingPassenger.getBookingStatus().equals(BOOKING_STATUS.WAITING) ? bookingPassenger.getStatusNumber() : bookingPassenger.getSeatNumber())
                                             .build()
                             ).toList()
                     )
@@ -86,7 +89,7 @@ public class TicketController {
                                             .gender(bookingPassenger.getGender())
                                             .status(bookingPassenger.getBookingStatus().name())
                                             .coachName(bookingPassenger.getCoach())
-                                            .statusNumber(bookingPassenger.getSeatNumber())
+                                            .statusNumber(bookingPassenger.getBookingStatus().equals(BOOKING_STATUS.WAITING) ? bookingPassenger.getStatusNumber() : bookingPassenger.getSeatNumber())
                                             .build()
                             ).toList()
                     )
@@ -104,7 +107,9 @@ public class TicketController {
             return ResponseEntity.ok(
                     ApiResponse.builder()
                             .data(
-                                    ticketEntity.getBookingPassenger().stream().map(
+                                    ticketEntity.getBookingPassenger().stream()
+                                            .filter(bookingPassenger -> !bookingPassenger.getBookingStatus().equals(BOOKING_STATUS.CANCELLED))
+                                            .map(
                                             bookingPassenger ->
                                                     PassengerDetails.builder().bookingPassengerID(bookingPassenger.getId())
                                                             .name(bookingPassenger.getName())

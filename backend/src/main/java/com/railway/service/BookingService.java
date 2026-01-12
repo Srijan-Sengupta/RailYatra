@@ -1,4 +1,3 @@
-// backend/src/main/java/com/railway/service/BookingService.java
 package com.railway.service;
 
 import com.railway.dto.BookingRequest;
@@ -15,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,6 +32,7 @@ public class BookingService {
     private final TrainOfferedClassesRepository trainOfferedClassesRepository;
     private final VacantSeatsRepository vacantSeatsRepository;
     private final BookingPassengerRepository bookingPassengerRepository;
+    private final CancellationRepository cancellationRepository;
 
     @Transactional
     public Long bookTicket(BookingRequest request) throws Exception {
@@ -70,8 +71,8 @@ public class BookingService {
             passenger.setBookingStatus(seats.get(i).getFirst().equals(SEAT_STATUS.AVAILABLE) ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.WAITING);
             passenger.setName(request.getPassengers().get(i).getName());
             passenger.setGender(request.getPassengers().get(i).getGender());
-            passenger.setSeatNumber(c.findSeatNumber(seats.get(i).getSecond()));
-            passenger.setCoach(c.find_coach(seats.get(i).getSecond()));
+            passenger.setSeatNumber(seats.get(i).getFirst().equals(SEAT_STATUS.AVAILABLE) ? c.findSeatNumber(seats.get(i).getSecond()) : 0);
+            passenger.setCoach(seats.get(i).getFirst().equals(SEAT_STATUS.AVAILABLE) ? c.find_coach(seats.get(i).getSecond()) : null);
             passenger.setStatusNumber(seats.get(i).getSecond());
             passenger.setIdType(request.getPassengers().get(i).getIdType());
             passenger.setTicket(ticket);
@@ -101,7 +102,7 @@ public class BookingService {
         else if (count <= avail.getSecond() && avail.getFirst().equals(SEAT_STATUS.AVAILABLE)) {
             allocSeatsForSure(count, maxSeat, totalSeat, vacantSeats, pairs);
         } else if (count > avail.getSecond() && avail.getFirst().equals(SEAT_STATUS.AVAILABLE)) {
-            int reqSeat = count - avail.getSecond();
+            int reqSeat = (avail.getSecond() - count) <= 0 ? avail.getSecond() : count;
             allocSeatsForSure(reqSeat, maxSeat, totalSeat, vacantSeats, pairs);
             for (int i = 1; i <= count - reqSeat; i++) {
                 pairs.add(Pair.of(SEAT_STATUS.WAITING, i));
@@ -156,6 +157,7 @@ public class BookingService {
         return ticketRepository.getTicketByPnrNumber(pnrNumber);
     }
 
+    @Transactional
     public void cancelTicket(Authentication auth, Long pnr, List<String> bookingPassengerID) throws Exception {
         Users user = (Users) auth.getPrincipal();
         Ticket ticket = ticketRepository.findTicketsByBookingUserAndPnrNumber(user, pnr)
@@ -165,28 +167,55 @@ public class BookingService {
                 .filter(bp -> bookingPassengerID.contains(bp.getId()))
                 .toList();
 
-        if (passengersToCancel.isEmpty()) {
-            throw new Exception("No passengers found with the provided IDs for this ticket.");
-        }
+        for (BookingPassenger passengerToC : passengersToCancel) {
+            BOOKING_STATUS originalStatus = passengerToC.getBookingStatus();
+            passengerToC.setBookingStatus(BOOKING_STATUS.CANCELLED);
+            Cancellation cancellation = new Cancellation();
+            cancellation.setBookedPassenger(passengerToC);
+            cancellation.setType("TICKET");
+            cancellation.setTicket(ticket);
+            cancellationRepository.save(cancellation);
+            bookingPassengerRepository.save(passengerToC);
 
-        for (BookingPassenger passenger : passengersToCancel) {
-            if (passenger.getBookingStatus() == BOOKING_STATUS.CANCELLED) {
-                throw new Exception("Passenger " + passenger.getName() + " is already cancelled.");
+            // Allocate from waiting:
+            List<BookingPassenger> waitingList = bookingPassengerRepository.getWaitingQueue(ticket.getTrainJourney(), ticket.getClassCode());
+            waitingList.sort(Comparator.comparing(BookingPassenger::getStatusNumber));
+
+            if (originalStatus == BOOKING_STATUS.CONFIRMED) {
+                if (waitingList.isEmpty()) {
+                    VacantSeats vacantSeats = new VacantSeats();
+                    vacantSeats.setTrainJourney(ticket.getTrainJourney());
+                    vacantSeats.setSrcStation(ticket.getSourceStation());
+                    vacantSeats.setDestStation(ticket.getDestStation());
+                    vacantSeats.setSeatNumber(passengerToC.getSeatNumber());
+                    vacantSeats.setCoachName(passengerToC.getCoach());
+                    vacantSeats.setClassCode(ticket.getClassCode());
+                    vacantSeatsRepository.save(vacantSeats);
+                } else {
+                    BookingPassenger toPromote = waitingList.get(0);
+                    toPromote.setBookingStatus(BOOKING_STATUS.CONFIRMED);
+                    toPromote.setSeatNumber(passengerToC.getSeatNumber());
+                    toPromote.setCoach(passengerToC.getCoach());
+                    toPromote.setStatusNumber(passengerToC.getStatusNumber());
+                    bookingPassengerRepository.save(toPromote);
+
+                    // Adjust the waiting list
+                    for (int j = 1; j < waitingList.size(); j++) {
+                        BookingPassenger wp = waitingList.get(j);
+                        wp.setStatusNumber(wp.getStatusNumber() - 1);
+                        bookingPassengerRepository.save(wp);
+                    }
+                }
+            } else if (originalStatus == BOOKING_STATUS.WAITING) {
+                // Adjust the waiting list
+                int waitingNumber = passengerToC.getStatusNumber();
+                for (BookingPassenger wp : waitingList) {
+                    if (wp.getStatusNumber() > waitingNumber) {
+                        wp.setStatusNumber(wp.getStatusNumber() - 1);
+                        bookingPassengerRepository.save(wp);
+                    }
+                }
             }
-            passenger.setBookingStatus(BOOKING_STATUS.CANCELLED);
-            VacantSeats vacantSeat = new VacantSeats();
-            vacantSeat.setTrainJourney(ticket.getTrainJourney());
-            vacantSeat.setClassCode(ticket.getClassCode());
-            vacantSeat.setSeatNumber(passenger.getStatusNumber());
-            vacantSeat.setCoachName(passenger.getCoach());
-            if (!passenger.getBookingStatus().equals(BOOKING_STATUS.WAITING))
-                vacantSeat.setSequenceNumber(passenger.getStatusNumber());
-            vacantSeatsRepository.save(vacantSeat);
         }
-
-        ticket.setTotalBooked(ticket.getTotalBooked() - passengersToCancel.size());
-        ticketRepository.save(ticket);
-
-        bookingPassengerRepository.
     }
 }
