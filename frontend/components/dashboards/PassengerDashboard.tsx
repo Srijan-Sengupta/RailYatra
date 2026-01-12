@@ -321,7 +321,7 @@ export default function PassengerDashboard() {
       } else {
         const [statusResponse, fareResponse] = await Promise.all([
           bookingAPI.getClassStatus(trainId, className, journeyDate),
-          bookingAPI.getClassFare(fromStation.code, toStation.code, className, journeyDate),
+          bookingAPI.getClassFare(trainId, fromStation.code, toStation.code, className, journeyDate),
         ])
 
         if (statusResponse.success && fareResponse.success) {
