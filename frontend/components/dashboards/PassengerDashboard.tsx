@@ -338,7 +338,7 @@ export default function PassengerDashboard() {
         }
       }
     } catch (error) {
-      console.error("[v0] Error fetching class availability:", error)
+      
       setClassAvailability((prev) => ({
         ...prev,
         [key]: { status: "Error", fare: 0, loading: false },
