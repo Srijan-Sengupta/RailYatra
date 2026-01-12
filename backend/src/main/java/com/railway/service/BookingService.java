@@ -226,7 +226,7 @@ public class BookingService {
                 ticket.getTrainJourney().getDate().toString()
         );
 
-        ticket.setFareAmount(ticket.getFareAmount() - fareDeductionRate*passengersToCancel.size());
+        ticket.setFareAmount(ticket.getFareAmount() - 0.8*fareDeductionRate*passengersToCancel.size());
         ticketRepository.save(ticket);
     }
 }
