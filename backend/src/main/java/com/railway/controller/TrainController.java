@@ -102,4 +102,16 @@ public class TrainController {
             return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
         }
     }
+
+    @PreAuthorize("hasAnyRole(T(com.railway.utils.ROLE).ADMIN, T(com.railway.utils.ROLE).RAILWAY_STAFF)")
+    @GetMapping
+    public ResponseEntity<ApiResponse> getAllTrains() {
+        try {
+            return ResponseEntity.ok(ApiResponse.builder().data(trainRepository.findAll().stream().map(
+                    TrainDTO::makeTrainDTO
+            ).toList()).build());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());
+        }
+    }
 }
