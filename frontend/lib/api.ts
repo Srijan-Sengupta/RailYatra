@@ -164,7 +164,7 @@ export const bookingAPI = {
     journeyDate: string,
   ) => {
     const response = await fetchWithAuth(
-      `/trains/class-fare?trainId=${trainId}&source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
+      `/trains/class-fare?trainId=${trainId}source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
     )
     const data = await response.json()
 
@@ -271,7 +271,7 @@ export const bookingAPI = {
     return {
       success: response.ok,
       status: response.status,
-      message: data.message,
+      message: data.message || "Train Cancelled",
       data: data,
     }
   },
@@ -283,6 +283,18 @@ export const trainAPI = {
   getAllTrains: async () => {
     const response = await fetchWithAuth("/trains")
     return response.json()
+  },
+
+  getExistingTrains: async () => {
+    const response = await fetchWithAuth("/trains")
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data || [],
+    }
   },
 
   // Add train (admin/staff only)
@@ -320,7 +332,7 @@ export const trainAPI = {
   // Cancel train
   cancelTrain: async (trainId: string, date: string, reason: string) => {
     const response = await fetchWithAuth(
-      `/trains/cancel?trainId=${trainId}&date=${date}&reason=${reason}`,
+      `/trains/cancel?trainId=${trainId}&date=${date}&reason=${encodeURIComponent(reason)}`,
       {
         method: "DELETE",
       },

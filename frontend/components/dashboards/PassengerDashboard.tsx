@@ -14,7 +14,6 @@ import {
   CalendarDays,
   Train,
   User,
-  Lock,
   Bell,
   Download,
   Eye,
@@ -42,7 +41,7 @@ import {
   DialogDescription, // Added
 } from "@/components/ui/dialog"
 // import { useRouter } from "next/router" // Removed as it's replaced by next/navigation
-import { bookingAPI } from "@/lib/api" // Assuming these are your API functions
+import { bookingAPI, userAPI } from "@/lib/api" // Assuming these are your API functions
 import { STATIONS } from "@/lib/stations"
 import { getUser } from "@/lib/auth" // Assuming this is how you get user info
 
@@ -118,6 +117,10 @@ export default function PassengerDashboard() {
   }>({ show: false, success: false, message: "" })
   const [loadingCancelPassengers, setLoadingCancelPassengers] = useState(false)
 
+  const [profileData, setProfileData] = useState<{ name: string; username: string; phone: string } | null>(null)
+  const [loadingProfile, setLoadingProfile] = useState(false)
+  const USE_DUMMY_PROFILE = false
+
   const calculateArrivalDate = (journeyDate: string, dayDifference: number): string => {
     if (!journeyDate) return "--"
     const date = new Date(journeyDate)
@@ -169,6 +172,35 @@ export default function PassengerDashboard() {
     setStations(STATIONS)
   }, [])
 
+  const fetchProfileData = async () => {
+    setLoadingProfile(true)
+    try {
+      const response = await userAPI.getProfile()
+      if (response.ok) {
+        setProfileData({
+          name: response.data.name,
+          username: response.data.username,
+          phone: response.data.phone,
+        })
+      } else {
+        toast({
+          title: "Error",
+          description: response.message || "Failed to fetch profile information",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Error fetching profile:", error)
+      toast({
+        title: "Error",
+        description: "Failed to fetch profile information",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingProfile(false)
+    }
+  }
+
   
   const USE_DUMMY_DATA = false
 
@@ -176,9 +208,23 @@ export default function PassengerDashboard() {
 
   const USE_DUMMY_TICKETS = false
 
-  // CHANGE: Add dummy data for cancel passengers feature
+  
   const USE_DUMMY_CANCEL_PASSENGERS = false
   
+  useEffect(() => {
+    if (activeSection === "profile") {
+      if (USE_DUMMY_PROFILE) {
+        setProfileData({
+          name: "Srijan Sengupta",
+          username: "asouchasojcbkaj@asljndlajbcf",
+          phone: "+79655698541651",
+        })
+      } else {
+        fetchProfileData()
+      }
+    }
+  }, [activeSection])
+
   const handleFromStationInput = (value: string) => {
     setFromStationSearch(value)
     setFromStationSelected(false)
@@ -354,7 +400,7 @@ export default function PassengerDashboard() {
         }
       }
     } catch (error) {
-      console.error(" Error fetching class availability:", error)
+      console.error("Error fetching class availability:", error)
       setClassAvailability((prev) => ({
         ...prev,
         [key]: { status: "Error", fare: 0, loading: false },
@@ -2252,102 +2298,49 @@ export default function PassengerDashboard() {
       case "profile":
         return (
           <div className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-6">
-              <Card className="p-6 border-2 border-[#de6a40]/30">
-                <h3 className="text-lg font-bold text-[#0f1620] mb-4 flex items-center gap-2">
-                  <User className="w-5 h-5 text-[#de6a40]" />
-                  Personal Details
-                </h3>
+            {/* Added profile state and dummy flag */}
+            <Card className="p-6 border-2 border-[#de6a40]/30">
+              <h3 className="text-lg font-bold text-[#0f1620] mb-6 flex items-center gap-2">
+                <User className="w-5 h-5 text-[#de6a40]" />
+                Profile Information
+              </h3>
+              {loadingProfile ? (
+                <div className="text-center py-8">
+                  <p className="text-[#0f1620]">Loading profile information...</p>
+                </div>
+              ) : profileData ? (
                 <div className="space-y-4">
                   <div>
-                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Full Name</Label>
-                    <Input defaultValue="John Doe" className="border-2 border-[#de6a40]/30 rounded-lg" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label className="text-sm font-semibold text-[#0f1620] mb-2 block text-sm">Age</Label>
-                      <Input type="number" defaultValue="30" className="border-2 border-[#de6a40]/30 rounded-lg" />
-                    </div>
-                    <div>
-                      <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Gender</Label>
-                      <Select defaultValue="male">
-                        <SelectTrigger className="border-2 border-[#de6a40]/30 rounded-lg">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="male">Male</SelectItem>
-                          <SelectItem value="female">Female</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Email</Label>
+                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Name</Label>
                     <Input
-                      type="email"
-                      defaultValue="john@example.com"
-                      className="border-2 border-[#de6a40]/30 rounded-lg"
+                      value={profileData.name}
+                      disabled
+                      className="border-2 border-[#de6a40]/30 rounded-lg bg-gray-50"
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Phone</Label>
+                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Email Address</Label>
                     <Input
-                      type="tel"
-                      defaultValue="+91 98765 43210"
-                      className="border-2 border-[#de6a40]/30 rounded-lg"
+                      value={profileData.username}
+                      disabled
+                      className="border-2 border-[#de6a40]/30 rounded-lg bg-gray-50"
                     />
                   </div>
-                  <Button
-                    className="w-full text-white rounded-lg"
-                    style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
-                    onClick={() => {
-                      // API Call: Update profile
-                      toast({
-                        title: "Profile Updated",
-                        description: "Profile updated successfully!",
-                      })
-                    }}
-                  >
-                    Update Profile
-                  </Button>
+                  <div>
+                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Phone Number</Label>
+                    <Input
+                      value={profileData.phone}
+                      disabled
+                      className="border-2 border-[#de6a40]/30 rounded-lg bg-gray-50"
+                    />
+                  </div>
                 </div>
-              </Card>
-
-              <Card className="p-6 border-2 border-[#de6a40]/30">
-                <h3 className="text-lg font-bold text-[#0f1620] mb-4 flex items-center gap-2">
-                  <Lock className="w-5 h-5 text-[#de6a40]" />
-                  Change Password
-                </h3>
-                <div className="space-y-4">
-                  <div>
-                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Current Password</Label>
-                    <Input type="password" className="border-2 border-[#de6a40]/30 rounded-lg" />
-                  </div>
-                  <div>
-                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">New Password</Label>
-                    <Input type="password" className="border-2 border-[#de6a40]/30 rounded-lg" />
-                  </div>
-                  <div>
-                    <Label className="text-sm font-semibold text-[#0f1620] mb-2 block">Confirm New Password</Label>
-                    <Input type="password" className="border-2 border-[#de6a40]/30 rounded-lg" />
-                  </div>
-                  <Button
-                    className="w-full text-white rounded-lg"
-                    style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
-                    onClick={() => {
-                      // API Call: Change password
-                      toast({
-                        title: "Password Changed",
-                        description: "Password changed successfully!",
-                      })
-                    }}
-                  >
-                    Change Password
-                  </Button>
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-[#0f1620]">No profile information available</p>
                 </div>
-              </Card>
-            </div>
+              )}
+            </Card>
           </div>
         )
 
