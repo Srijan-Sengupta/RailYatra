@@ -20,13 +20,14 @@ import {
   Eye,
   Clock,
   TrendingUp,
-  XCircle,
+  X,
 } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel, // Added
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -34,15 +35,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import {
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogDescription, 
+  Dialog, // Added
+  DialogContent, // Added
+  DialogHeader, // Added
+  DialogTitle, // Added
+  DialogDescription, // Added
 } from "@/components/ui/dialog"
-import { bookingAPI } from "@/lib/api" 
+// import { useRouter } from "next/router" // Removed as it's replaced by next/navigation
+import { bookingAPI } from "@/lib/api" // Assuming these are your API functions
 import { STATIONS } from "@/lib/stations"
-import { getUser } from "@/lib/auth" 
+import { getUser } from "@/lib/auth" // Assuming this is how you get user info
 
 const convertWeekMaskToBinary = (weekMaskInt: number): string => {
   return weekMaskInt.toString(2).padStart(7, "0") // Convert to binary and pad to 7 digits
@@ -79,7 +81,7 @@ export default function PassengerDashboard() {
 
   const [showScheduleModal, setShowScheduleModal] = useState(false)
   const [selectedSchedule, setSelectedSchedule] = useState<any>(null)
-  const [numPassengers, setNumPassengers] = useState(1)
+  const [numPassengers, setNumPassengers] = useState<number | string>(1) // Changed to number | string for input handling
   const [passengers, setPassengers] = useState<any[]>([])
 
   const [bookingStep, setBookingStep] = useState<"search" | "passengerCount" | "passengerDetails" | "review">("search")
@@ -102,6 +104,19 @@ export default function PassengerDashboard() {
 
   const [viewTicketData, setViewTicketData] = useState<any>(null)
   const [showTicketModal, setShowTicketModal] = useState(false)
+
+  // CHANGE: Add state variables for cancel passengers feature
+  const [showCancelPassengersModal, setShowCancelPassengersModal] = useState(false)
+  const [selectedPNRForCancellation, setSelectedPNRForCancellation] = useState<string | null>(null)
+  const [passengersForCancellation, setPassengersForCancellation] = useState<Array<any>>([])
+  const [selectedPassengersForCancellation, setSelectedPassengersForCancellation] = useState<Set<string>>(new Set())
+  const [showConfirmCancellationDialog, setShowConfirmCancellationDialog] = useState(false)
+  const [cancellationResultDialog, setCancellationResultDialog] = useState<{
+    show: boolean
+    success: boolean
+    message: string
+  }>({ show: false, success: false, message: "" })
+  const [loadingCancelPassengers, setLoadingCancelPassengers] = useState(false)
 
   const calculateArrivalDate = (journeyDate: string, dayDifference: number): string => {
     if (!journeyDate) return "--"
@@ -161,8 +176,9 @@ export default function PassengerDashboard() {
 
   const USE_DUMMY_TICKETS = false
 
+  // CHANGE: Add dummy data for cancel passengers feature
+  const USE_DUMMY_CANCEL_PASSENGERS = false
   
-
   const handleFromStationInput = (value: string) => {
     setFromStationSearch(value)
     setFromStationSelected(false)
@@ -338,7 +354,7 @@ export default function PassengerDashboard() {
         }
       }
     } catch (error) {
-      
+      console.error(" Error fetching class availability:", error)
       setClassAvailability((prev) => ({
         ...prev,
         [key]: { status: "Error", fare: 0, loading: false },
@@ -379,16 +395,18 @@ export default function PassengerDashboard() {
   }
 
   const handlePassengerCountContinue = () => {
-    if (numPassengers < 1 || numPassengers > 6) {
+    // Changed validation: allow empty input during typing, validate final value before proceeding
+    const parsedNumPassengers = typeof numPassengers === "string" ? Number.parseInt(numPassengers, 10) : numPassengers
+    if (isNaN(parsedNumPassengers) || parsedNumPassengers < 1 || parsedNumPassengers > 6) {
       toast({
         title: "Invalid Passenger Count",
-        description: "Please select between 1 to 6 passengers.",
+        description: "Please enter a valid number between 1 and 6 passengers.",
         variant: "destructive",
       })
       return
     }
     setPassengerDetailsData(
-      Array(numPassengers)
+      Array(parsedNumPassengers)
         .fill(null)
         .map(() => ({
           name: "",
@@ -488,7 +506,7 @@ export default function PassengerDashboard() {
     setSearchResults([])
     setSelectedTrain(null)
     setSelectedClass(null)
-    setNumPassengers(1)
+    setNumPassengers(1) // Reset to default
     setPassengerDetailsData([])
     setBookingStep("search")
   }
@@ -540,6 +558,60 @@ export default function PassengerDashboard() {
     }
   }
 
+  const getBookingStatus = (booking: any): { status: string; color: string } => {
+    const today = new Date()
+    const boardingDateObj = new Date(booking.boardingDate)
+    boardingDateObj.setHours(0, 0, 0, 0)
+    today.setHours(0, 0, 0, 0)
+
+    if (boardingDateObj < today) {
+      return { status: "Expired", color: "text-gray-500 bg-gray-100" }
+    }
+
+    if (!booking.passengerDetails || booking.passengerDetails.length === 0) {
+      return { status: "Booked", color: "text-green-600 bg-green-100" }
+    }
+
+    const cancelledCount = booking.passengerDetails.filter((p: any) => p.status === "CANCELLED").length
+    const totalPassengers = booking.passengerDetails.length
+
+    if (cancelledCount === totalPassengers) {
+      return { status: "Cancelled", color: "text-red-600 bg-red-100" }
+    } else if (cancelledCount > 0) {
+      return { status: "Partially Cancelled", color: "text-orange-600 bg-orange-100" }
+    }
+
+    return { status: "Booked", color: "text-green-600 bg-green-100" }
+  }
+
+  const convertUTCToIST = (utcDate: string, utcTime?: string): { date: string; time: string } => {
+    let dateTime: Date
+    if (utcTime) {
+      // If time is provided, assume date and time are UTC and combine them
+      dateTime = new Date(`${utcDate}T${utcTime}Z`)
+    } else {
+      // If only date is provided, assume it's UTC date
+      dateTime = new Date(utcDate)
+    }
+
+    // Add 5 hours and 30 minutes for IST
+    const istTime = new Date(dateTime.getTime() + 5.5 * 60 * 60 * 1000)
+
+    const date = istTime.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+
+    const time = istTime.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    })
+
+    return { date, time }
+  }
+
   const fetchMyBookings = async () => {
     if (USE_DUMMY_BOOKINGS) {
       // Use dummy data for testing
@@ -586,6 +658,7 @@ export default function PassengerDashboard() {
               toStationCode: data.to.stationCode,
               toStationName: data.to.stationName,
               totalFare: data.fareAmount,
+              passengerDetails: data.passengerDetails || [],
             }
           }
           return null
@@ -981,11 +1054,17 @@ export default function PassengerDashboard() {
               </div>
               <div class="info-item">
                 <div class="info-label">Booking Date</div>
-                <div class="info-value">${new Date(ticketData.bookingTime).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
+                <div class="info-value">${(() => {
+                  const istTime = convertUTCToIST(ticketData.bookingTime)
+                  return istTime.date
+                })()}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Booking Time</div>
-                <div class="info-value">${new Date(ticketData.bookingTime).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
+                <div class="info-value">${(() => {
+                  const istTime = convertUTCToIST(ticketData.bookingTime)
+                  return istTime.time
+                })()}</div>
               </div>
             </div>
 
@@ -1070,6 +1149,113 @@ export default function PassengerDashboard() {
         variant: "destructive",
       })
     }
+  }
+
+  // CHANGE: Add handler for viewing passengers to cancel
+  const handleCancelPassengers = async (pnr: string) => {
+    setSelectedPNRForCancellation(pnr)
+    setLoadingCancelPassengers(true)
+    setShowCancelPassengersModal(true)
+
+    try {
+      let result
+      if (USE_DUMMY_CANCEL_PASSENGERS) {
+        result = DUMMY_CANCEL_PASSENGERS_DATA
+      } else {
+        const response = await bookingAPI.getPassengers(pnr)
+        if (!response.success) {
+          toast.error(response.message || "Failed to fetch passengers")
+          setShowCancelPassengersModal(false)
+          setLoadingCancelPassengers(false)
+          return
+        }
+
+        if (!response.data || response.data.length === 0) {
+          toast.error("No passengers to cancel")
+          setShowCancelPassengersModal(false)
+          setLoadingCancelPassengers(false)
+          return
+        }
+
+        result = { passengers: response.data }
+      }
+
+      setPassengersForCancellation(result.passengers || [])
+      setSelectedPassengersForCancellation(new Set())
+    } catch (error) {
+      console.error("Error fetching passengers:", error)
+      toast.error("Error fetching passengers")
+      setShowCancelPassengersModal(false)
+    } finally {
+      setLoadingCancelPassengers(false)
+    }
+  }
+
+  // CHANGE: Add handler for passenger selection
+  const handlePassengerToggle = (bookingPassengerID: string) => {
+    const newSelected = new Set(selectedPassengersForCancellation)
+    if (newSelected.has(bookingPassengerID)) {
+      newSelected.delete(bookingPassengerID)
+    } else {
+      newSelected.add(bookingPassengerID)
+    }
+    setSelectedPassengersForCancellation(newSelected)
+  }
+
+  // CHANGE: Add handler for confirm cancellation
+  const handleConfirmCancellation = async () => {
+    if (selectedPassengersForCancellation.size === 0) {
+      toast.error("Please select at least one passenger")
+      return
+    }
+
+    setShowConfirmCancellationDialog(false)
+    setLoadingCancelPassengers(true)
+
+    try {
+      const passengerDetails = Array.from(selectedPassengersForCancellation).map((id) => ({
+        bookingPassengerID: id,
+      }))
+
+      if (USE_DUMMY_CANCEL_PASSENGERS) {
+        // Simulate API call with dummy success
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        setCancellationResultDialog({
+          show: true,
+          success: true,
+          message: "Cancellation successful",
+        })
+      } else {
+        const response = await bookingAPI.cancelPassengers(selectedPNRForCancellation!, passengerDetails)
+
+        setCancellationResultDialog({
+          show: true,
+          success: response.success,
+          message: response.message || (response.success ? "Cancellation successful" : "Cancellation failed"),
+        })
+      }
+    } catch (error) {
+      console.error("Error cancelling passengers:", error)
+      setCancellationResultDialog({
+        show: true,
+        success: false,
+        message: "Error during cancellation",
+      })
+    } finally {
+      setLoadingCancelPassengers(false)
+    }
+  }
+
+  // CHANGE: Add handler for closing cancellation result and refreshing bookings
+  const handleCloseCancellationResult = async () => {
+    setCancellationResultDialog({ show: false, success: false, message: "" })
+    setShowCancelPassengersModal(false)
+    setSelectedPNRForCancellation(null)
+    setPassengersForCancellation([])
+    setSelectedPassengersForCancellation(new Set())
+
+    setLoadingBookings(true)
+    await fetchMyBookings()
   }
 
   const renderContent = () => {
@@ -1493,12 +1679,24 @@ export default function PassengerDashboard() {
                     max="6"
                     value={numPassengers}
                     onChange={(e) => {
-                      const val = Number.parseInt(e.target.value) || 1
-                      setNumPassengers(Math.min(6, Math.max(1, val)))
+                      const inputValue = e.target.value
+                      if (inputValue === "") {
+                        setNumPassengers("")
+                      } else {
+                        const val = Number.parseInt(inputValue)
+                        if (!isNaN(val)) {
+                          setNumPassengers(Math.min(6, Math.max(1, val)))
+                        }
+                      }
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "-" || e.key === "e" || e.key === "E" || e.key === ".") {
                         e.preventDefault()
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value === "") {
+                        setNumPassengers(1)
                       }
                     }}
                     className="border-2 border-[#de6a40]/30 bg-white rounded-lg w-32"
@@ -1705,7 +1903,11 @@ export default function PassengerDashboard() {
                     <div className="flex items-center justify-between">
                       <span className="text-base font-semibold">Total Fare</span>
                       <span className="text-xl font-bold">
-                        ₹{((selectedTrain.selectedClass.fare || 0) * numPassengers).toFixed(2)}
+                        ₹
+                        {(
+                          (selectedTrain.selectedClass.fare || 0) *
+                          (typeof numPassengers === "number" ? numPassengers : Number.parseInt(numPassengers, 10) || 1)
+                        ).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -1877,87 +2079,6 @@ export default function PassengerDashboard() {
           </div>
         )
 
-      case "cancel":
-        return (
-          <div className="space-y-6">
-            <h3 className="text-xl font-bold text-[#0f1620] mb-5 flex items-center gap-2">
-              <XCircle className="w-6 h-6 text-[#de6a40]" />
-              Cancel Ticket
-            </h3>
-
-            <Card className="p-6 border-2 border-[#de6a40]/30">
-              <h4 className="text-lg font-bold text-[#0f1620] mb-4">Active Upcoming Journeys</h4>
-              <div className="space-y-4">
-                {[
-                  {
-                    pnr: "2345678901",
-                    train: "12345 - Rajdhani Express",
-                    route: "Mumbai → Delhi",
-                    date: "25 Jan 2025",
-                    passengers: 2,
-                  },
-                  {
-                    pnr: "3456789012",
-                    train: "67890 - Shatabdi Express",
-                    route: "Delhi → Agra",
-                    date: "28 Jan 2025",
-                    passengers: 1,
-                  },
-                ].map((booking, idx) => (
-                  <div
-                    key={idx}
-                    className="p-5 bg-[#edcda2]/10 rounded-lg border-2 border-[#b2a992]/30 hover:border-[#de6a40] transition-all"
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <h5 className="font-bold text-[#0f1620]">PNR: {booking.pnr}</h5>
-                        <p className="text-sm text-[#778481]">{booking.train}</p>
-                        <p className="text-sm text-[#778481]">
-                          {booking.route} • {booking.date}
-                        </p>
-                        <p className="text-xs text-[#778481] mt-1">Passengers: {booking.passengers}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-lg bg-transparent"
-                        onClick={() => {
-                          if (confirm("Cancel entire ticket for all passengers?")) {
-                            // API Call: BOOKING_ENDPOINTS.CANCEL_FULL
-                            toast({
-                              title: "Cancellation Initiated",
-                              description: "Full cancellation initiated. Refund will be processed.",
-                            })
-                          }
-                        }}
-                      >
-                        <XCircle className="w-3 h-3 mr-1" />
-                        Total Cancellation
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-2 border-[#de6a40] text-[#de6a40] rounded-lg bg-transparent"
-                        onClick={() => {
-                          // Show modal for partial cancellation
-                          toast({
-                            title: "Partial Cancellation",
-                            description: "Opening passenger selection for partial cancellation...",
-                          })
-                        }}
-                      >
-                        Partial Cancellation
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </div>
-        )
-
       case "history":
         return (
           <div className="space-y-6">
@@ -1980,7 +2101,14 @@ export default function PassengerDashboard() {
               <div className="space-y-3">
                 {myBookings.map((booking, idx) => (
                   <Card key={idx} className="p-5 border-2 border-[#b2a992]/30 hover:border-[#de6a40] transition-all">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between mb-4">
+                      <div></div>
+                      <div className={`px-3 py-1 rounded-full text-xs font-bold ${getBookingStatus(booking).color}`}>
+                        {getBookingStatus(booking).status}
+                      </div>
+                    </div>
+                    {/* CHANGE: Increased negative margin-top from -mt-2 to -mt-6 to push the details section up */}
+                    <div className="flex items-center justify-between -mt-6">
                       <div className="flex items-center gap-4">
                         <div
                           className="p-3 rounded-lg shadow-md"
@@ -2031,6 +2159,16 @@ export default function PassengerDashboard() {
                       >
                         <Download className="w-3 h-3 mr-1" />
                         Download E-Ticket
+                      </Button>
+                      {/* CHANGE: Add Cancel Passengers button */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-2 border-red-500 text-red-500 rounded-lg bg-transparent hover:bg-red-500 hover:text-white"
+                        onClick={() => handleCancelPassengers(booking.pnr)}
+                      >
+                        <X className="w-3 h-3 mr-1" />
+                        Cancel Passengers
                       </Button>
                     </div>
                   </Card>
@@ -2423,20 +2561,14 @@ export default function PassengerDashboard() {
                     label: "Distance",
                     value: `${(viewTicketData.to.distanceFromSource - viewTicketData.from.distanceFromSource).toFixed(0)} KM`,
                   },
+                  // CHANGE: Convert booking time from UTC to IST for PDF
                   {
                     label: "Booking Date",
-                    value: new Date(viewTicketData.bookingTime).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    }),
+                    value: viewTicketData.bookingTime ? convertUTCToIST(viewTicketData.bookingTime).date : "N/A",
                   },
                   {
                     label: "Booking Time",
-                    value: new Date(viewTicketData.bookingTime).toLocaleTimeString("en-IN", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }),
+                    value: viewTicketData.bookingTime ? convertUTCToIST(viewTicketData.bookingTime).time : "N/A",
                   },
                 ].map((item, index) => (
                   <div key={index} className="bg-white p-4 rounded-lg text-center shadow-sm">
@@ -2508,6 +2640,106 @@ export default function PassengerDashboard() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Passenger Cancellation Modal */}
+      <Dialog open={showCancelPassengersModal} onOpenChange={setShowCancelPassengersModal}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Select Passengers to Cancel</DialogTitle>
+            <DialogDescription className="sr-only">Select passengers for cancellation</DialogDescription>
+          </DialogHeader>
+
+          {loadingCancelPassengers ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#de6a40]"></div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {passengersForCancellation.length === 0 ? (
+                <p className="text-center text-[#778481]">No passengers available</p>
+              ) : (
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {passengersForCancellation.map((passenger, idx) => (
+                    <div
+                      key={passenger.bookingPassengerID}
+                      className="flex items-center gap-3 p-3 border border-[#b2a992]/30 rounded-lg"
+                    >
+                      <input
+                        type="checkbox"
+                        id={`passenger-${passenger.bookingPassengerID}`}
+                        checked={selectedPassengersForCancellation.has(passenger.bookingPassengerID)}
+                        onChange={() => handlePassengerToggle(passenger.bookingPassengerID)}
+                        className="w-4 h-4 rounded border-[#de6a40] cursor-pointer"
+                      />
+                      <label htmlFor={`passenger-${passenger.bookingPassengerID}`} className="flex-1 cursor-pointer">
+                        <p className="font-semibold text-[#0f1620]">
+                          Passenger {idx + 1}: {passenger.name}
+                        </p>
+                        <p className="text-sm text-[#778481]">
+                          Age: {passenger.age} | Gender: {passenger.gender}
+                        </p>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-4">
+                <Button variant="outline" onClick={() => setShowCancelPassengersModal(false)} className="flex-1">
+                  Close
+                </Button>
+                <Button
+                  onClick={() => setShowConfirmCancellationDialog(true)}
+                  disabled={selectedPassengersForCancellation.size === 0}
+                  className="flex-1 bg-red-500 hover:bg-red-600 text-white"
+                >
+                  Confirm Cancellation
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Cancellation Dialog */}
+      <AlertDialog open={showConfirmCancellationDialog} onOpenChange={setShowConfirmCancellationDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Cancellation</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel ticket for {selectedPassengersForCancellation.size} selected passenger(s)?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmCancellation} className="bg-red-500 hover:bg-red-600">
+              Yes, Cancel Ticket
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Cancellation Result Dialog */}
+      <AlertDialog open={cancellationResultDialog.show} onOpenChange={() => {}}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {cancellationResultDialog.success ? "Cancellation Successful" : "Cancellation Failed"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{cancellationResultDialog.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction
+              onClick={handleCloseCancellationResult}
+              className={
+                cancellationResultDialog.success ? "bg-green-500 hover:bg-green-600" : "bg-red-500 hover:bg-red-600"
+              }
+            >
+              OK
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {}
       {}

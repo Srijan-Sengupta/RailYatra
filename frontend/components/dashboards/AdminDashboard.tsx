@@ -75,6 +75,17 @@ export default function AdminDashboard() {
   const [reportType, setReportType] = useState("")
   const [notification, setNotification] = useState({ title: "", body: "" })
 
+  const [cancelTrainConfirmation, setCancelTrainConfirmation] = useState({
+    show: false,
+    trainId: "",
+    journeyDate: "",
+  })
+  const [cancelTrainResponse, setCancelTrainResponse] = useState({
+    show: false,
+    message: "",
+    success: false,
+  })
+
   const [stationSearch, setStationSearch] = useState<string[]>([])
   const [showStationDropdown, setShowStationDropdown] = useState<boolean[]>([])
   const [stationSelected, setStationSelected] = useState<boolean[]>(Array(numStations || 0).fill(false))
@@ -1403,6 +1414,31 @@ export default function AdminDashboard() {
         )
 
       case "cancel-train":
+        // Add confirmation dialog for train cancellation
+        const handleConfirmCancelTrain = () => {
+          // Logic to actually cancel the train using API
+          console.log("Cancelling train:", cancelTrainConfirmation.trainId, "on", cancelTrainConfirmation.journeyDate)
+          setCancelTrainResponse({
+            show: true,
+            message: "Train cancelled successfully!",
+            success: true,
+          })
+          setCancelTrainConfirmation({ show: false, trainId: "", journeyDate: "" })
+        }
+
+        const handleCloseCancelConfirmation = () => {
+          setCancelTrainConfirmation({ show: false, trainId: "", journeyDate: "" })
+        }
+
+        const handleCloseCancelResponse = () => {
+          setCancelTrainResponse({ show: false, message: "", success: false })
+          // Optionally clear form fields or redirect
+          setSelectedTrain("")
+          setDateRange({ start: "", end: "" })
+          setCancellationReason("")
+        }
+        // End of local handlers for cancellation dialog
+
         return (
           <div className="space-y-6">
             <Card className="p-6 bg-white border-2 border-red-300 shadow-lg rounded-xl">
@@ -1447,12 +1483,128 @@ export default function AdminDashboard() {
                     passengers/agents.
                   </p>
                 </div>
-                <Button variant="destructive" className="font-semibold">
+                <Button
+                  variant="destructive"
+                  className="font-semibold"
+                  onClick={() => {
+                    if (selectedTrain && dateRange.start) {
+                      setCancelTrainConfirmation({
+                        show: true,
+                        trainId: selectedTrain,
+                        journeyDate: dateRange.start,
+                      })
+                    } else {
+                      toast({
+                        title: "Missing Information",
+                        description: "Please enter both Train ID and Journey Date",
+                        variant: "destructive",
+                      })
+                    }
+                  }}
+                >
                   <AlertTriangle className="w-4 h-4 mr-2" />
                   Confirm Train Cancellation
                 </Button>
               </div>
             </Card>
+
+            {cancelTrainConfirmation.show && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <Card className="p-6 bg-white max-w-md w-full mx-4">
+                  <h3 className="text-lg font-bold text-[#0f1620] mb-4">Confirm Train Cancellation</h3>
+                  <p className="text-[#0f1620] mb-6">
+                    Do you really want to cancel train{" "}
+                    <span className="font-bold">{cancelTrainConfirmation.trainId}</span> for journey date{" "}
+                    <span className="font-bold">
+                      {new Date(cancelTrainConfirmation.journeyDate).toLocaleDateString()}
+                    </span>
+                    ?
+                  </p>
+                  <div className="flex gap-3">
+                    <Button
+                      variant="outline"
+                      className="flex-1 bg-transparent"
+                      onClick={() =>
+                        setCancelTrainConfirmation({
+                          show: false,
+                          trainId: "",
+                          journeyDate: "",
+                        })
+                      }
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      className="flex-1"
+                      onClick={async () => {
+                        try {
+                          const result = await trainAPI.cancelTrain(
+                            cancelTrainConfirmation.trainId,
+                            cancelTrainConfirmation.journeyDate,
+                            cancellationReason || "Train Cancelled",
+                          )
+
+                          setCancelTrainConfirmation({
+                            show: false,
+                            trainId: "",
+                            journeyDate: "",
+                          })
+
+                          setCancelTrainResponse({
+                            show: true,
+                            message: result.message || "Train Cancelled Successfully",
+                            success: result.success || true,
+                          })
+                        } catch (error) {
+                          setCancelTrainConfirmation({
+                            show: false,
+                            trainId: "",
+                            journeyDate: "",
+                          })
+
+                          setCancelTrainResponse({
+                            show: true,
+                            message: error instanceof Error ? error.message : "Train cancellation failed",
+                            success: false,
+                          })
+                        }
+                      }}
+                    >
+                      OK
+                    </Button>
+                  </div>
+                </Card>
+              </div>
+            )}
+
+            {cancelTrainResponse.show && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <Card className="p-6 bg-white max-w-md w-full mx-4">
+                  <h3
+                    className={`text-lg font-bold mb-4 ${cancelTrainResponse.success ? "text-green-600" : "text-red-600"}`}
+                  >
+                    {cancelTrainResponse.success ? "Success" : "Failed"}
+                  </h3>
+                  <p className="text-[#0f1620] mb-6">{cancelTrainResponse.message}</p>
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setCancelTrainResponse({
+                        show: false,
+                        message: "",
+                        success: false,
+                      })
+                      setSelectedTrain("")
+                      setDateRange({ ...dateRange, start: "" })
+                      setCancellationReason("")
+                    }}
+                  >
+                    OK
+                  </Button>
+                </Card>
+              </div>
+            )}
           </div>
         )
 
