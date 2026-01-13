@@ -1,5 +1,6 @@
 package com.railway.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(uniqueConstraints = {@UniqueConstraint(columnNames = "username")})
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class Users {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
