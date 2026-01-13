@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -138,7 +139,10 @@ public class TrainService {
                 ).toList();
         return filteredTrains
                 .stream().filter(
-                        train -> calculateDate(train, source, date).equals(train.getSchedule()) || (train.getWeekMask() & (int) Math.pow(2, 7 - calculateDate(train, source, date).getDayOfWeek().getValue())) != 0
+                        train -> {
+                            Optional<TrainJourney> journey = trainJourneyRepository.getTrainJourneyByTrainAndDate(train, calculateDate(train, source, date));
+                                return journey.isPresent() && journey.get().getStatus().equals(TRAIN_STATUS.ACTIVE);
+                        }
                 ).toList();
     }
 
@@ -187,6 +191,22 @@ public class TrainService {
                 .orElseThrow(() -> new IllegalArgumentException("Train does not appear on this station"))
                 .getDay() - 1;
         return date.minusDays(offset);
+    }
+
+    public void cancelTrain(Train train, LocalDate date, String reason){
+        TrainJourney trainJourney = trainJourneyRepository.getTrainJourneyByTrainAndDate(train, date).orElseThrow(() -> new IllegalArgumentException("Train does not appear on this date"));
+        trainJourney.setStatus(TRAIN_STATUS.CANCELED);
+        TrainCancellation trainCancellation = new TrainCancellation();
+        trainCancellation.setTrainJourney(trainJourney);
+        trainCancellation.setReason(reason);
+        trainJourneyRepository.save(trainJourney);
+
+        List<BookingPassenger> cancellingPassengers = bookingPassengerRepository.findBookingPassengersByTicket_TrainJourney(trainJourney);
+        cancellingPassengers.forEach(bookingPassenger -> {
+            bookingPassenger.setBookingStatus(com.railway.utils.BOOKING_STATUS.CANCELLED);
+            bookingPassenger.getTicket().setFareAmount(0.0);
+            bookingPassengerRepository.save(bookingPassenger);
+        });
 
     }
 }
