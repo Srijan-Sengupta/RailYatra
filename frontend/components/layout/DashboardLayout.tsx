@@ -22,7 +22,7 @@ import {
   User,
   CheckCircle,
 } from "lucide-react"
-import { logout } from "@/lib/auth"
+import { logout, getUser } from "@/lib/auth"
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -105,20 +105,12 @@ export default function DashboardLayout({ children, role, onNavigate }: Dashboar
   const navigationItems = getNavigationItems()
 
   const getUserName = () => {
-    switch (role) {
-      case "passenger":
-        return "John Doe"
-      case "agent":
-        return "Agent Smith"
-      case "railway_staff":
-        return "Staff Kumar"
-      case "ticket_checking_staff":
-        return "Inspector Singh"
-      case "admin":
-        return "Admin Manager"
-      default:
-        return "User"
+    const user = getUser()
+    if (user && user.email) {
+      const emailPart = user.email.split("@")[0]
+      return emailPart.charAt(0).toUpperCase() + emailPart.slice(1)
     }
+    return "User"
   }
 
   const getRoleTagline = () => {
@@ -217,7 +209,7 @@ export default function DashboardLayout({ children, role, onNavigate }: Dashboar
               </Button>
               <div className="flex items-center gap-2">
                 <div className="w-11 h-11 bg-gradient-to-br from-[#de6a40] to-[#85443e] rounded-full flex items-center justify-center text-white font-black shadow-lg border-3 border-white">
-                  {role[0].toUpperCase()}
+                  {getUserName()[0]}
                 </div>
               </div>
             </div>

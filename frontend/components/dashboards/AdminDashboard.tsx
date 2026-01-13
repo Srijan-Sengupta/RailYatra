@@ -15,22 +15,32 @@ import {
   AlertTriangle,
   Bell,
   Plus,
-  Trash2,
   Edit,
   Send,
   BarChart3,
   Download,
   Users,
   XCircle,
+  Eye,
+  X,
 } from "lucide-react"
 import { trainAPI } from "@/lib/api"
 import { Calendar } from "@/components/ui/calendar" // Assuming Calendar component is available
 import { STATIONS } from "@/lib/stations"
+import { userAPI } from "@/lib/api"
 
 export default function AdminDashboard() {
   const router = useRouter()
   const [activeSection, setActiveSection] = useState("overview")
   const { toast } = useToast()
+
+  const [profileData, setProfileData] = useState<{
+    name: string
+    email: string
+    phone: string
+  } | null>(null)
+  const [loadingProfile, setLoadingProfile] = useState(false)
+  const USE_DUMMY_PROFILE = false // Set to true for design testing
 
   // Start: Modified state variables for adding train
   const [addTrainStep, setAddTrainStep] = useState(1)
@@ -101,6 +111,12 @@ export default function AdminDashboard() {
     )
   }, [])
   // End: Replaced useEffect for station fetching
+
+  useEffect(() => {
+    if (activeSection === "profile") {
+      fetchProfileData()
+    }
+  }, [activeSection])
 
   useEffect(() => {
     if (numStations) {
@@ -334,17 +350,18 @@ export default function AdminDashboard() {
 
   const isStep1Valid = () => {
     return (
-      trainId.trim() !== "" && // Use new state variables
-      trainName.trim() !== "" && // Use new state variables
-      runningDays.some((day) => day === true)
+      trainId.trim() !== "" &&
+      trainName.trim() !== "" &&
+      (scheduleType === "always" || (scheduleType === "once" && selectedDates.length > 0))
     )
   }
 
   const isStep2Valid = () => {
-    if (scheduleType === "once") {
-      return selectedDates.length > 0 // Use the Date object array for validation
+    if (scheduleType === "always") {
+      return runningDays.some((day) => day === true)
     }
-    return true // "always" is always valid
+    // For "once" schedule, running days should be auto-set from the selected date
+    return true
   }
 
   const isStep3Valid = () => {
@@ -588,6 +605,99 @@ export default function AdminDashboard() {
     setStationSelected([])
   }
 
+  const [existingTrains, setExistingTrains] = useState<any[]>([])
+  const [loadingTrains, setLoadingTrains] = useState(false)
+  const [selectedTrainSchedule, setSelectedTrainSchedule] = useState<any>(null)
+  const [showScheduleModal, setShowScheduleModal] = useState(false)
+  const USE_DUMMY_TRAINS = false // Set to false to use real API
+
+  
+
+  const convertWeekMaskToRunningDays = (weekMask: number) => {
+    // Ensure weekMask is a valid number, default to 0 if not
+    const validWeekMask = typeof weekMask === "number" ? weekMask : 0
+    // Pad to 7 bits to represent 7 days, then convert to array of booleans
+    const binaryString = validWeekMask.toString(2).padStart(7, "0")
+    return binaryString.split("").map((bit) => bit === "1")
+  }
+
+  const getRunningDaysText = (weekMask: number) => {
+    const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+    const runningDays = convertWeekMaskToRunningDays(weekMask)
+    // Filter days where the corresponding bit is '1' and join them
+    return days.filter((_, idx) => runningDays[idx]).join(", ")
+  }
+
+  const fetchExistingTrains = async () => {
+    setLoadingTrains(true)
+    try {
+      if (USE_DUMMY_TRAINS) {
+        setExistingTrains(dummyExistingTrains)
+      } else {
+        const response = await trainAPI.getExistingTrains()
+        if (response.success) {
+          setExistingTrains(response.data)
+        } else {
+          toast({
+            title: "Error",
+            description: response.message || "Failed to fetch trains",
+            variant: "destructive",
+          })
+        }
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch trains",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingTrains(false)
+    }
+  }
+
+  const handleViewTrain = (train: any) => {
+    setSelectedTrainSchedule(train)
+    setShowScheduleModal(true)
+  }
+
+  const fetchProfileData = async () => {
+    if (USE_DUMMY_PROFILE) {
+      setProfileData({
+        name: "John Administrator",
+        email: "admin@railyatra.com",
+        phone: "+91 9876543210",
+      })
+      return
+    }
+
+    setLoadingProfile(true)
+    try {
+      const response = await userAPI.getProfile()
+      if (response.ok && response.data) {
+        setProfileData({
+          name: response.data.name,
+          email: response.data.username, // Backend uses username for email
+          phone: response.data.phone,
+        })
+      } else {
+        toast({
+          title: "Error",
+          description: response.message || "Failed to fetch profile information",
+          variant: "destructive",
+        })
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch profile information",
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingProfile(false)
+    }
+  }
+
   const renderContent = () => {
     switch (activeSection) {
       case "overview":
@@ -743,8 +853,8 @@ export default function AdminDashboard() {
                       <Input
                         placeholder="Enter Train ID"
                         className="border-[#de6a40]/30"
-                        value={trainId} // Use new state variable
-                        onChange={(e) => setTrainId(e.target.value)} // Update new state variable
+                        value={trainId}
+                        onChange={(e) => setTrainId(e.target.value)}
                       />
                     </div>
                     <div>
@@ -752,51 +862,12 @@ export default function AdminDashboard() {
                       <Input
                         placeholder="Enter Train Name"
                         className="border-[#de6a40]/30"
-                        value={trainName} // Use new state variable
-                        onChange={(e) => setTrainName(e.target.value)} // Update new state variable
+                        value={trainName}
+                        onChange={(e) => setTrainName(e.target.value)}
                       />
                     </div>
                   </div>
-                  <div>
-                    <Label className="text-[#0f1620] font-semibold mb-2 block">Running Days *</Label>
-                    <div className="flex gap-2">
-                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, index) => (
-                        <Button
-                          key={day}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className={`border-[#de6a40]/30 ${
-                            runningDays[index] // Use new state variable
-                              ? "bg-[#de6a40] text-white"
-                              : "bg-transparent hover:bg-[#de6a40]/20"
-                          }`}
-                          onClick={() => {
-                            const newDays = [...runningDays]
-                            newDays[index] = !newDays[index]
-                            setRunningDays(newDays) // Update new state variable
-                          }}
-                        >
-                          {day}
-                        </Button>
-                      ))}
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">Week Mask: {getWeekMask()}</p>
-                  </div>
-                  <Button
-                    onClick={() => setAddTrainStep(2)}
-                    className="mt-4 text-white font-semibold"
-                    style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
-                    disabled={!isStep1Valid()}
-                  >
-                    Next: Schedule Type
-                  </Button>
-                  {!isStep1Valid() && <p className="text-sm text-red-600 mt-2">* Please fill all required fields</p>}
-                </div>
-              )}
 
-              {addTrainStep === 2 && (
-                <div className="space-y-4">
                   <div>
                     <Label className="text-[#0f1620] font-semibold">Schedule Type *</Label>
                     <div className="flex gap-4 mt-2">
@@ -806,7 +877,12 @@ export default function AdminDashboard() {
                         className={`border-[#de6a40]/30 ${
                           scheduleType === "always" ? "bg-[#de6a40] text-white" : "bg-transparent hover:bg-[#de6a40]/20"
                         }`}
-                        onClick={() => setScheduleType("always")}
+                        onClick={() => {
+                          setScheduleType("always")
+                          // Clear selected dates when switching to "always"
+                          setSelectedDates([])
+                          setScheduleDatesISO([])
+                        }}
                       >
                         Schedule Always (Normal Train)
                       </Button>
@@ -827,24 +903,95 @@ export default function AdminDashboard() {
                     <div>
                       <Label className="text-[#0f1620] font-semibold mb-2 block">Select Date *</Label>
                       <Calendar
-                        mode="single" // Changed from "multiple" to "single" for one date only
-                        selected={selectedDates[0]} // Select only first date
+                        mode="single"
+                        selected={selectedDates[0]}
                         onSelect={(date) => {
                           if (date) {
                             setSelectedDates([date])
                             setScheduleDatesISO([date.toISOString().split("T")[0]])
+                            const dayOfWeek = date.getDay()
+                            const adjustedDay = dayOfWeek === 0 ? 6 : dayOfWeek - 1 // Convert JS day (0-6, Sun-Sat) to our format (0-6, Mon-Sun)
+                            const newRunningDays = Array(7).fill(false)
+                            newRunningDays[adjustedDay] = true
+                            setRunningDays(newRunningDays)
                           } else {
                             setSelectedDates([])
                             setScheduleDatesISO([])
                           }
                         }}
-                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))} // Disable dates before today
+                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                         className="border border-[#de6a40]/30 rounded p-2"
                       />
                       <p className="text-sm text-gray-600 mt-2">
                         Selected Date:{" "}
                         {selectedDates.length > 0 ? selectedDates[0].toLocaleDateString() : "No date selected"}
                       </p>
+                    </div>
+                  )}
+
+                  <Button
+                    onClick={() => setAddTrainStep(2)}
+                    className="mt-4 text-white font-semibold"
+                    style={{ background: "linear-gradient(to right, #de6a40, #85443e)" }}
+                    disabled={!isStep1Valid()}
+                  >
+                    Next: Running Days
+                  </Button>
+                  {!isStep1Valid() && <p className="text-sm text-red-600 mt-2">* Please fill all required fields</p>}
+                </div>
+              )}
+
+              {addTrainStep === 2 && (
+                <div className="space-y-4">
+                  {scheduleType === "always" && (
+                    <div>
+                      <Label className="text-[#0f1620] font-semibold mb-2 block">Running Days *</Label>
+                      <div className="flex gap-2">
+                        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, index) => (
+                          <Button
+                            key={day}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className={`border-[#de6a40]/30 ${
+                              runningDays[index] ? "bg-[#de6a40] text-white" : "bg-transparent hover:bg-[#de6a40]/20"
+                            }`}
+                            onClick={() => {
+                              const newDays = [...runningDays]
+                              newDays[index] = !newDays[index]
+                              setRunningDays(newDays)
+                            }}
+                          >
+                            {day}
+                          </Button>
+                        ))}
+                      </div>
+                      <p className="text-sm text-gray-600 mt-2">Week Mask: {getWeekMask()}</p>
+                    </div>
+                  )}
+
+                  {scheduleType === "once" && (
+                    <div>
+                      <Label className="text-[#0f1620] font-semibold mb-2 block">
+                        Running Days (Auto-set from selected date)
+                      </Label>
+                      <div className="flex gap-2">
+                        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, index) => (
+                          <Button
+                            key={day}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled
+                            className={`border-[#de6a40]/30 cursor-not-allowed ${
+                              runningDays[index] ? "bg-[#de6a40] text-white" : "bg-transparent"
+                            }`}
+                          >
+                            {day}
+                          </Button>
+                        ))}
+                      </div>
+                      <p className="text-sm text-gray-600 mt-2">Week Mask: {getWeekMask()}</p>
                     </div>
                   )}
 
@@ -862,7 +1009,7 @@ export default function AdminDashboard() {
                     </Button>
                   </div>
                   {!isStep2Valid() && (
-                    <p className="text-sm text-red-600 mt-2">* Please select at least one date for special train</p>
+                    <p className="text-sm text-red-600 mt-2">* Please select at least one running day</p>
                   )}
                 </div>
               )}
@@ -1191,111 +1338,61 @@ export default function AdminDashboard() {
               )}
             </Card>
 
-            <Card className="p-6 bg-white border-2 border-[#85443e]/30 shadow-lg rounded-xl">
-              <h3 className="text-xl font-bold text-[#0f1620] mb-4 flex items-center gap-2">
-                <Trash2 className="w-6 h-6 text-red-600" />
-                Remove Train
-              </h3>
-              <div className="space-y-4">
-                <div className="flex gap-4">
-                  <div className="flex-1">
-                    <Label className="text-[#0f1620] font-semibold">Enter Train ID</Label>
-                    <Input
-                      placeholder="Enter Train ID to search"
-                      className="border-[#de6a40]/30"
-                      value={selectedTrain}
-                      onChange={(e) => setSelectedTrain(e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    className="mt-7 border-[#de6a40] text-[#de6a40] hover:bg-[#de6a40] hover:text-white bg-transparent"
-                  >
-                    Search
-                  </Button>
-                </div>
-
-                {selectedTrain && (
-                  <div className="mt-4 p-4 border-2 border-[#de6a40]/30 rounded-lg bg-[#edcda2]/10">
-                    <h4 className="font-bold text-[#0f1620] mb-2">Train Details</h4>
-                    <div className="space-y-2 text-sm">
-                      <p>
-                        <span className="font-semibold text-[#0f1620]">Train ID:</span>{" "}
-                        <span className="text-[#1e2c3f]">{selectedTrain}</span>
-                      </p>
-                      <p>
-                        <span className="font-semibold text-[#0f1620]">Train Name:</span>{" "}
-                        <span className="text-[#1e2c3f]">Rajdhani Express</span>
-                      </p>
-                      <p>
-                        <span className="font-semibold text-[#0f1620]">Route:</span>{" "}
-                        <span className="text-[#1e2c3f]">Mumbai - Delhi</span>
-                      </p>
-                      <p>
-                        <span className="font-semibold text-[#0f1620]">Status:</span>{" "}
-                        <span className="text-green-600">Active</span>
-                      </p>
-                    </div>
-                    <Button variant="destructive" className="mt-4 font-semibold">
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Confirm Remove Train
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </Card>
-
             <Card className="p-6 bg-white border-2 border-[#b2a992]/30 shadow-lg rounded-xl">
-              <h3 className="text-xl font-bold text-[#0f1620] mb-4">View Existing Trains</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr
-                      className="border-b-2 border-[#edcda2]"
-                      style={{
-                        background: "linear-gradient(to right, rgba(237, 205, 162, 0.3), rgba(178, 169, 146, 0.2))",
-                      }}
-                    >
-                      <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Train ID</th>
-                      <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Train Name</th>
-                      <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Source - Destination</th>
-                      <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Status</th>
-                      <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { id: "12345", name: "Rajdhani Express", route: "Mumbai - Delhi", status: "Active" },
-                      { id: "12346", name: "Shatabdi Express", route: "Delhi - Agra", status: "Active" },
-                      { id: "12347", name: "Duronto Express", route: "Mumbai - Kolkata", status: "Active" },
-                    ].map((train) => (
-                      <tr
-                        key={train.id}
-                        className="border-b border-[#edcda2]/50 hover:bg-[#edcda2]/20 transition-colors"
-                      >
-                        <td className="py-3 px-4 text-sm font-semibold text-[#0f1620]">{train.id}</td>
-                        <td className="py-3 px-4 text-sm text-[#1e2c3f]">{train.name}</td>
-                        <td className="py-3 px-4 text-sm text-[#1e2c3f]">{train.route}</td>
-                        <td className="py-3 px-4">
-                          <span className="px-3 py-1 bg-green-500 text-white rounded-lg text-xs font-bold">
-                            {train.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex gap-2">
-                            <Button size="sm" variant="ghost" className="text-[#de6a40] hover:bg-[#de6a40]/10">
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50">
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-bold text-[#0f1620]">View Existing Trains</h3>
+                <Button onClick={fetchExistingTrains} className="bg-[#de6a40] text-white hover:bg-[#de6a40]/90">
+                  Refresh Trains
+                </Button>
               </div>
+              {loadingTrains ? (
+                <div className="text-center py-8">
+                  <p className="text-[#0f1620]">Loading trains...</p>
+                </div>
+              ) : existingTrains.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-[#666]">No trains found</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr
+                        className="border-b-2 border-[#edcda2]"
+                        style={{
+                          background: "linear-gradient(to right, rgba(237, 205, 162, 0.3), rgba(178, 169, 146, 0.2))",
+                        }}
+                      >
+                        <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Train ID</th>
+                        <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Train Name</th>
+                        <th className="text-left py-3 px-4 text-sm font-bold text-[#0f1620]">Train Schedule</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {existingTrains.map((train) => (
+                        <tr
+                          key={train.trainId}
+                          className="border-b border-[#edcda2]/50 hover:bg-[#edcda2]/20 transition-colors"
+                        >
+                          <td className="py-3 px-4 text-sm font-semibold text-[#0f1620]">{train.trainId}</td>
+                          <td className="py-3 px-4 text-sm text-[#1e2c3f]">{train.trainName}</td>
+                          <td className="py-3 px-4">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="border-[#de6a40] text-[#de6a40] hover:bg-[#de6a40]/10 bg-transparent"
+                              onClick={() => handleViewTrain(train)}
+                            >
+                              <Eye className="w-4 h-4 mr-2" />
+                              View
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </Card>
           </div>
         )
@@ -1896,24 +1993,20 @@ export default function AdminDashboard() {
         return (
           <div className="space-y-6">
             <Card className="p-6 bg-white border-2 border-[#de6a40]/30 shadow-lg rounded-xl">
-              <h3 className="text-xl font-bold text-[#0f1620] mb-4">Admin Profile</h3>
+              <h3 className="text-xl font-bold text-[#0f1620] mb-4">Profile Information</h3>
               <div className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-[#0f1620] font-semibold">Admin Name</Label>
-                    <Input value="Admin Manager" disabled className="bg-gray-100 border-[#de6a40]/30" />
-                  </div>
-                  <div>
-                    <Label className="text-[#0f1620] font-semibold">Admin ID</Label>
-                    <Input value="ADM-2024-001" disabled className="bg-gray-100 border-[#de6a40]/30" />
+                    <Label className="text-[#0f1620] font-semibold">Name</Label>
+                    <Input value={profileData?.name || ""} disabled className="bg-gray-100 border-[#de6a40]/30" />
                   </div>
                   <div>
                     <Label className="text-[#0f1620] font-semibold">Email Address</Label>
-                    <Input value="admin.manager@railyatra.com" disabled className="bg-gray-100 border-[#de6a40]/30" />
+                    <Input value={profileData?.email || ""} disabled className="bg-gray-100 border-[#de6a40]/30" />
                   </div>
                   <div>
                     <Label className="text-[#0f1620] font-semibold">Phone Number</Label>
-                    <Input value="+91 9876543210" disabled className="bg-gray-100 border-[#de6a40]/30" />
+                    <Input value={profileData?.phone || ""} disabled className="bg-gray-100 border-[#de6a40]/30" />
                   </div>
                 </div>
                 <p className="text-sm text-[#778481] italic">
@@ -1932,6 +2025,98 @@ export default function AdminDashboard() {
   return (
     <DashboardLayout role="admin" onNavigate={setActiveSection}>
       {renderContent()}
+      {/* Train Schedule Modal for viewing existing train schedules */}
+      {showScheduleModal && selectedTrainSchedule && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-4xl bg-white rounded-lg shadow-xl overflow-hidden">
+            <div className="p-4 border-b border-[#edcda2] flex justify-between items-center bg-[#de6a40] text-white">
+              <h2 className="text-2xl font-bold">Train Schedule</h2>
+              <button onClick={() => setShowScheduleModal(false)} className="text-white hover:bg-white/20 p-1 rounded">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 max-h-[80vh] overflow-y-auto">
+              {/* Train Info Header */}
+              <div className="bg-[#f5f0e8] p-3 rounded-lg">
+                <div className="grid grid-cols-4 gap-3 mb-3">
+                  <div>
+                    <p className="text-xs font-semibold text-[#666]">Train Number</p>
+                    <p className="text-base font-bold text-[#0f1620]">{selectedTrainSchedule.trainId}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[#666]">Train Name</p>
+                    <p className="text-base font-bold text-[#0f1620]">{selectedTrainSchedule.trainName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[#666]">From Station</p>
+                    <p className="text-base font-bold text-[#0f1620]">
+                      {selectedTrainSchedule.stations[0]?.stationName}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[#666]">Destination Station</p>
+                    <p className="text-base font-bold text-[#0f1620]">
+                      {selectedTrainSchedule.stations[selectedTrainSchedule.stations.length - 1]?.stationName}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Runs On */}
+                <div>
+                  <p className="text-xs font-semibold text-[#666] mb-2">Runs On:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((day, idx) => {
+                      const runningDays = convertWeekMaskToRunningDays(selectedTrainSchedule.weekMask)
+                      const isRunning = runningDays[idx]
+                      return (
+                        <span
+                          key={day}
+                          className={`px-3 py-1 rounded text-xs font-bold ${
+                            isRunning ? "bg-[#de6a40] text-white" : "bg-[#e8e8e8] text-[#999]"
+                          }`}
+                        >
+                          {day}
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Station Schedule Table */}
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-[#de6a40] text-white">
+                      <th className="px-3 py-2 text-left font-bold">S.N.</th>
+                      <th className="px-3 py-2 text-left font-bold">Station Code</th>
+                      <th className="px-3 py-2 text-left font-bold">Station Name</th>
+                      <th className="px-3 py-2 text-left font-bold">Arrival Time</th>
+                      <th className="px-3 py-2 text-left font-bold">Departure Time</th>
+                      <th className="px-3 py-2 text-left font-bold">Distance</th>
+                      <th className="px-3 py-2 text-left font-bold">Day</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedTrainSchedule.stations.map((station: any, idx: number) => (
+                      <tr key={idx} className="border-b border-[#edcda2]/50 hover:bg-[#f9f6f0] transition-colors">
+                        <td className="px-3 py-2 font-semibold text-[#0f1620]">{station.order}</td>
+                        <td className="px-3 py-2 font-semibold text-[#de6a40]">{station.stationCode}</td>
+                        <td className="px-3 py-2 text-[#1e2c3f]">{station.stationName}</td>
+                        <td className="px-3 py-2 text-[#1e2c3f]">{station.arrivalTime || "--"}</td>
+                        <td className="px-3 py-2 text-[#1e2c3f]">{station.departureTime || "--"}</td>
+                        <td className="px-3 py-2 text-[#1e2c3f]">{station.distanceFromSource.toFixed(0)} km</td>
+                        <td className="px-3 py-2 text-[#666]">Day {station.day}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
     </DashboardLayout>
   )
 }
