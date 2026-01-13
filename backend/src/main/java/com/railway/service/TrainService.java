@@ -195,7 +195,7 @@ public class TrainService {
 
     public void cancelTrain(Train train, LocalDate date, String reason){
         TrainJourney trainJourney = trainJourneyRepository.getTrainJourneyByTrainAndDate(train, date).orElseThrow(() -> new IllegalArgumentException("Train does not appear on this date"));
-        trainJourney.setStatus(TRAIN_STATUS.CANCELED);
+        trainJourney.setStatus(TRAIN_STATUS.CANCELLED);
         TrainCancellation trainCancellation = new TrainCancellation();
         trainCancellation.setTrainJourney(trainJourney);
         trainCancellation.setReason(reason);
