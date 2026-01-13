@@ -156,7 +156,13 @@ export const bookingAPI = {
     }
   },
 
-  getClassFare: async (trainId: string, sourceCode: string, destCode: string, className: string, journeyDate: string) => {
+  getClassFare: async (
+    trainId: string,
+    sourceCode: string,
+    destCode: string,
+    className: string,
+    journeyDate: string,
+  ) => {
     const response = await fetchWithAuth(
       `/trains/class-fare?trainId=${trainId}source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
     )
@@ -237,6 +243,38 @@ export const bookingAPI = {
       data: data.data,
     }
   },
+
+  // Get passengers for a booking
+  getPassengers: async (pnrNumber: string) => {
+    const response = await fetchWithAuth(`/tickets/passengers?pnrNumber=${pnrNumber}`)
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data,
+    }
+  },
+
+  // Cancel passengers
+  cancelPassengers: async (pnr: string, passengerDetails: Array<{ bookingPassengerID: string }>) => {
+    const response = await fetchWithAuth("/tickets/cancel", {
+      method: "DELETE",
+      body: JSON.stringify({
+        pnr: pnr,
+        passengerDetails: passengerDetails,
+      }),
+    })
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data,
+    }
+  },
 }
 
 // Train API calls
@@ -281,11 +319,20 @@ export const trainAPI = {
 
   // Cancel train
   cancelTrain: async (trainId: string, date: string, reason: string) => {
-    const response = await fetchWithAuth(`/trains/${trainId}/cancel`, {
-      method: "POST",
-      body: JSON.stringify({ date, reason }),
-    })
-    return response.json()
+    const response = await fetchWithAuth(
+      `/trains/cancel?trainId=${trainId}&date=${date}&reason=${reason}`,
+      {
+        method: "DELETE",
+      },
+    )
+    const data = await response.json()
+
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message || "Train Cancelled",
+      data: data,
+    }
   },
 
   getStations: async () => {

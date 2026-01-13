@@ -55,7 +55,6 @@ export default function DashboardLayout({ children, role, onNavigate }: Dashboar
           { name: "Overview", icon: Home, section: "overview" },
           { name: "Book Ticket", icon: Ticket, section: "book" },
           { name: "PNR Status", icon: Search, section: "pnr" },
-          { name: "Cancel Ticket", icon: XCircle, section: "cancel" },
           { name: "My Bookings", icon: History, section: "history" },
           { name: "View Chart", icon: CalendarDays, section: "chart" },
           { name: "Profile", icon: User, section: "profile" },
