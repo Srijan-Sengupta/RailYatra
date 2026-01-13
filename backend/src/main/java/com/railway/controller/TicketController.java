@@ -62,6 +62,9 @@ public class TicketController {
                             ).toList()
                     )
                     .build();
+            if (ticket.getPassengerDetails().size() <= 0){
+                return ResponseEntity.badRequest().body(ApiResponse.builder().message("No passengers found").data(ticket).build());
+            }
             return ResponseEntity.ok(ApiResponse.builder().data(ticket).build());
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.builder().message(e.getMessage()).build());

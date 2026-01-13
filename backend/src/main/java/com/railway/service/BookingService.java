@@ -79,7 +79,7 @@ public class BookingService {
             passengers.add(passenger);
         }
         ticket.setBookingPassenger(passengers);
-        ticket.setFareAmount(fare);
+        ticket.setFareAmount(fare * request.getPassengers().size());
         ticket.setTrainJourney(journey);
         ticketRepository.save(ticket);
         return ticket.getPnrNumber();
