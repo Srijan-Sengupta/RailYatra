@@ -164,7 +164,7 @@ export const bookingAPI = {
     journeyDate: string,
   ) => {
     const response = await fetchWithAuth(
-      `/trains/class-fare?trainId=${trainId}source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
+      `/trains/class-fare?trainId=${trainId}&source=${sourceCode}&destination=${destCode}&className=${className}&date=${journeyDate}`,
     )
     const data = await response.json()
 
@@ -357,13 +357,19 @@ export const trainAPI = {
 export const userAPI = {
   // Get user profile
   getProfile: async () => {
-    const response = await fetchWithAuth("/users/profile")
-    return response.json()
+    const response = await fetchWithAuth("/profile")
+    const data = await response.json()
+    return {
+      success: response.ok,
+      status: response.status,
+      message: data.message,
+      data: data.data,
+    }
   },
 
   // Update user profile
   updateProfile: async (userData: any) => {
-    const response = await fetchWithAuth("/users/profile", {
+    const response = await fetchWithAuth("/profile", {
       method: "PUT",
       body: JSON.stringify(userData),
     })

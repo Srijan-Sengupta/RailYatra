@@ -176,7 +176,7 @@ export default function PassengerDashboard() {
     setLoadingProfile(true)
     try {
       const response = await userAPI.getProfile()
-      if (response.ok) {
+      if (response.success) {
         setProfileData({
           name: response.data.name,
           username: response.data.username,

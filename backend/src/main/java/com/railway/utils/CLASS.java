@@ -3,14 +3,14 @@ package com.railway.utils;
 import lombok.Getter;
 
 public enum CLASS {
-    SLEEPER("S", 72, 8, 2.0f, 80, new String[]{"LOWER", "MIDDLE", "UPPER", "LOWER", "MIDDLE", "UPPER", "SIDE LOWER", "SIDE UPPER"}),
-    TIER_3_AC("B", 72, 8, 5.0f, 80, new String[]{"LOWER", "MIDDLE", "UPPER", "LOWER", "MIDDLE", "UPPER", "SIDE LOWER", "SIDE UPPER"}),
-    TIER_2_AC("A", 54,6, 10.0f, 80, new String[]{"LOWER", "UPPER", "LOWER", "UPPER", "SIDE LOWER", "SIDE UPPER"}),
-    TIER_1_AC("H", 24, 4, 20.0f, 80, new String[]{"LOWER", "UPPER", "LOWER", "UPPER"}),
+    SLEEPER("S", 72, 8, 1.8f, 80, new String[]{"LOWER", "MIDDLE", "UPPER", "LOWER", "MIDDLE", "UPPER", "SIDE LOWER", "SIDE UPPER"}),
+    TIER_3_AC("B", 72, 8, 2.8f, 80, new String[]{"LOWER", "MIDDLE", "UPPER", "LOWER", "MIDDLE", "UPPER", "SIDE LOWER", "SIDE UPPER"}),
+    TIER_2_AC("A", 54,6, 3.2f, 80, new String[]{"LOWER", "UPPER", "LOWER", "UPPER", "SIDE LOWER", "SIDE UPPER"}),
+    TIER_1_AC("H", 24, 4, 4.5f, 80, new String[]{"LOWER", "UPPER", "LOWER", "UPPER"}),
 
-    SECOND_SITTING("D", 120, 6, 3.0f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
-    CHAIR_CAR("B", 72, 6, 10.0f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
-    EXECUTIVE_CHAIR_CAR("M", 56, 6, 20.0f, 80, new String[]{"WINDOW", "ASIDE", "ASIDE", "WINDOW"});
+    SECOND_SITTING("D", 120, 6, 1.2f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
+    CHAIR_CAR("B", 72, 6, 2.6f, 80, new String[]{"WINDOW", "MIDDLE", "AISLE", "AISLE", "MIDDLE", "WINDOW"}),
+    EXECUTIVE_CHAIR_CAR("M", 56, 6, 3.6f, 80, new String[]{"WINDOW", "ASIDE", "ASIDE", "WINDOW"});
 
     @Getter
     private final String prefix;

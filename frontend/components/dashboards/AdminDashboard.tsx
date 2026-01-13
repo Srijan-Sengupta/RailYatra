@@ -674,7 +674,7 @@ export default function AdminDashboard() {
     setLoadingProfile(true)
     try {
       const response = await userAPI.getProfile()
-      if (response.ok && response.data) {
+      if (response.success) {
         setProfileData({
           name: response.data.name,
           email: response.data.username, // Backend uses username for email
