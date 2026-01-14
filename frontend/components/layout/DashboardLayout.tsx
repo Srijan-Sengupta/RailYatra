@@ -91,7 +91,7 @@ export default function DashboardLayout({ children, role, onNavigate }: Dashboar
         return [
           { name: "Overview", icon: Home, section: "overview" },
           { name: "Train Management", icon: Train, section: "train-management" },
-          { name: "Schedule & Fare Update", icon: Edit, section: "schedule-fare" },
+          // { name: "Schedule & Fare Update", icon: Edit, section: "schedule-fare" },
           { name: "Cancel Train", icon: XCircle, section: "cancel-train" },
           { name: "Analytics & Reports", icon: BarChart3, section: "analytics" },
           { name: "Notifications", icon: Bell, section: "notifications" },

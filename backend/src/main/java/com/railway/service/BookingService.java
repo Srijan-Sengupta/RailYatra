@@ -13,6 +13,10 @@ import org.springframework.data.util.Pair;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -226,7 +230,13 @@ public class BookingService {
                 ticket.getTrainJourney().getDate().toString()
         );
 
-        ticket.setFareAmount(ticket.getFareAmount() - 0.65*fareDeductionRate*passengersToCancel.size());
+        LocalTime now = LocalTime.now(Clock.system(ZoneId.of("IST")));
+        LocalTime threshold = ticket.getTrainJourney().getTrain().getTrainRoutes().stream().filter(station -> station.getStationOrder()==1).findFirst().get().getDepartureTime().minusHours(12);
+
+        if(now.isBefore(threshold))
+            ticket.setFareAmount(ticket.getFareAmount() - 1.0 * fareDeductionRate * passengersToCancel.size());
+        else
+            ticket.setFareAmount(ticket.getFareAmount() - 0.5 * fareDeductionRate * passengersToCancel.size());
         ticketRepository.save(ticket);
     }
 }
